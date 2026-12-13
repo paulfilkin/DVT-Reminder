@@ -1,0 +1,608 @@
+# DVT Reminder - Technical Design Document
+
+**Version:** 1.4.0
+**Last Updated:** January 2025
+**Platform:** Windows 10/11 (x64)
+
+------
+
+## 1. Overview
+
+DVT Reminder is a Windows desktop application that displays periodic exercise reminders to help prevent Deep Vein Thrombosis during prolonged sitting. The app runs in the system tray and shows popup reminders at configurable intervals or scheduled times.
+
+### 1.1 Key Requirements
+
+- Display reminder popup at configurable intervals (default 30 minutes)
+- Support scheduled alarms for specific times of day with day-of-week repeat
+- Support combined mode (interval + scheduled alarms running together)
+- Support multi-monitor setups with different DPI scaling
+- Run in system tray when minimised
+- Allow customisation of exercises with images
+- Persist settings between sessions
+- Cycle through exercises sequentially (interval mode) or show specific exercises (scheduled mode)
+- Show reminders without stealing keyboard focus
+- Allow exercises to be excluded from interval rotation (scheduled-only)
+- Handle reminder clashes gracefully (double-booking)
+
+------
+
+## 2. Technology Stack
+
+| Component        | Technology                            |
+| ---------------- | ------------------------------------- |
+| Framework        | .NET 8                                |
+| UI               | WPF (Windows Presentation Foundation) |
+| Language         | C# 12                                 |
+| System Tray      | Hardcodet.NotifyIcon.Wpf (NuGet)      |
+| Settings Storage | System.Text.Json                      |
+| Installer        | Inno Setup                            |
+
+------
+
+## 3. Project Structure
+
+```
+DVT-Reminder\                        # Repository root
+├── README.md
+├── CONTRIBUTING.md
+├── .github\  .githooks\             # Designated Driver: forms, workflows, hooks
+├── Docs\
+│   ├── CHANGELOG_DVT_Reminder.md    # Version history
+│   ├── DVT Reminder - IT Deployment Guide.md
+│   ├── Working with Git.md
+│   └── Design\
+│       └── TDD_DVT_Reminder.md      # This document
+│
+└── DVT Reminder\                    # The application
+```
+
+```
+DVT Reminder\
+│
+├── DVTReminder.sln              # Visual Studio solution file
+├── DVTReminder.csproj           # Project file
+├── DVTReminder.iss              # Inno Setup installer script
+├── App.xaml                     # Application resources and styles
+├── app.manifest                 # DPI awareness configuration
+├── icon.ico                     # Application icon
+├── DVTReminder.png              # Application screenshot/logo
+│
+├── Helpers/
+│   ├── MonitorHelper.cs         # Multi-monitor detection and window positioning
+│   └── SettingsManager.cs       # JSON settings persistence and defaults
+│
+├── Images/
+│   ├── ankle_circles.png        # Embedded exercise images
+│   ├── arm_rolls.png
+│   ├── calf_raises.png
+│   ├── heel_toe_rocks.png
+│   ├── knee_lifts.png
+│   ├── leg_extensions.png
+│   ├── marching_on_spot.png
+│   ├── neck_side_tilts.png
+│   ├── seated_foot_pumps.png
+│   ├── seated_torso_twists.png
+│   ├── standing_hip_openers.png
+│   ├── walk_around.png
+│   ├── 0-1.png                  # Clive healthy state
+│   ├── 1-2.png                  # Clive warning state
+│   ├── 2-3.png                  # Clive danger state
+│   ├── 0-1.ico  1-2.ico  2-3.ico  # Clive icons; not in the project file
+│   └── meds.png                 # Not in the project file
+│
+├── Models/
+│   ├── AppSettings.cs           # Settings data model
+│   ├── Exercise.cs              # Exercise data model
+│   └── ScheduledAlarm.cs        # Scheduled alarm model with ReminderMode enum
+│
+├── Windows/
+│   ├── CliveDialog.xaml             # Clive reset confirmation dialog
+│   ├── CliveDialog.xaml.cs
+│   ├── EditAlarmWindow.xaml         # Scheduled alarm editor dialog
+│   ├── EditAlarmWindow.xaml.cs
+│   ├── EditExerciseWindow.xaml      # Exercise editor dialog
+│   ├── EditExerciseWindow.xaml.cs
+│   ├── MainWindow.xaml              # Reminder popup window
+│   ├── MainWindow.xaml.cs
+│   ├── ResetExercisesDialog.xaml    # Exercise reset options dialog
+│   ├── ResetExercisesDialog.xaml.cs
+│   ├── SettingsWindow.xaml          # Settings dialog (tabbed)
+│   └── SettingsWindow.xaml.cs
+│
+└── bin\  obj\                   # Build output, not tracked
+```
+
+Installers and archives are build output and belong in an untracked `Releases\` folder at the repository root.
+
+------
+
+## 4. Architecture
+
+### 4.1 Application Lifecycle
+
+There is no `App.xaml.cs`.  `App.xaml` opens `MainWindow` through `StartupUri` and sets `ShutdownMode="OnExplicitShutdown"`, so the app keeps running when the window is hidden.
+
+```
+App.xaml (StartupUri = Windows/MainWindow.xaml)
+    │
+    ├── MainWindow constructor
+    │       ├── Load settings from JSON
+    │       ├── Check daily reset (Clive + fired alarms)
+    │       ├── Get the tray icon (TrayIcon resource in MainWindow.xaml)
+    │       ├── Create ReminderTimer and CountdownTimer
+    │       └── Update Clive image
+    │
+    ├── MainWindow_Loaded
+    │       ├── Hide to tray
+    │       ├── Start timers based on ReminderMode
+    │       └── Show startup balloon tip
+    │
+    └── CountdownTimer tick every 1 second
+            │
+            ├── Update countdown display (shows soonest reminder)
+            ├── Update Clive image (every minute)
+            │
+            ├── [Interval Mode] ReminderTimer triggers ShowReminder()
+            │
+            └── [Scheduled Mode] CheckScheduledAlarms()
+                    │
+                    └── If alarm time reached → ShowReminderForAlarm()
+                            │
+                            ├── Load specific exercise for alarm
+                            ├── Mark alarm as fired today
+                            ├── Show window WITHOUT stealing focus
+                            └── Centre on target monitor
+```
+
+### 4.2 Window Management
+
+- **MainWindow**: The reminder popup. Hidden by default, shown when timer/alarm triggers.
+- **SettingsWindow**: Modal dialog with tabbed interface (General, Scheduled Alarms, Exercises).
+- **EditExerciseWindow**: Modal dialog for adding/editing exercises.
+- **EditAlarmWindow**: Modal dialog for adding/editing scheduled alarms.
+- **ResetExercisesDialog**: Modal dialog for exercise reset options.
+- **CliveDialog**: Modal dialog for confirming Clive reset after exercise.
+
+### 4.3 System Tray Integration
+
+Uses `Hardcodet.NotifyIcon.Wpf` NuGet package. Tray icon provides:
+
+- Double-click: Show reminder immediately (with focus)
+- Right-click menu: Settings, Show Now, Exit
+- Balloon notifications: Confirmation when exercise dismissed, Clive reset
+
+### 4.4 Reminder Modes
+
+```csharp
+public enum ReminderMode
+{
+    Interval,    // Fixed interval timer only
+    Scheduled,   // Scheduled alarms only
+    Both         // Both systems running simultaneously
+}
+```
+
+------
+
+## 5. Data Models
+
+### 5.1 AppSettings
+
+```csharp
+public class AppSettings
+{
+    public int TargetMonitorIndex { get; set; } = 0;
+    public int ReminderIntervalMinutes { get; set; } = 30;
+    public int CurrentExerciseIndex { get; set; } = 0;
+    public List<Exercise> Exercises { get; set; } = new();
+
+    // Clive the blood clot tracking
+    public DateTime LastActivityReset { get; set; } = DateTime.Now;
+    public DateTime LastStartDate { get; set; } = DateTime.Today;
+    public int CliveIntervalMinutes { get; set; } = 90;
+
+    // Reminder mode: Interval (default), Scheduled, or Both
+    public ReminderMode ReminderMode { get; set; } = ReminderMode.Interval;
+    public List<ScheduledAlarm> ScheduledAlarms { get; set; } = new();
+
+    // Track which alarms have fired today (reset daily)
+    public DateTime LastAlarmCheckDate { get; set; } = DateTime.Today;
+    public List<Guid> FiredAlarmsToday { get; set; } = new();
+}
+```
+
+### 5.2 Exercise
+
+```csharp
+public class Exercise
+{
+    public string Name { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string? ImagePath { get; set; }
+    
+    /// <summary>
+    /// When true, this exercise appears in the fixed interval rotation.
+    /// When false, it only appears when assigned to a scheduled alarm.
+    /// Default is true for backwards compatibility.
+    /// </summary>
+    public bool IncludeInInterval { get; set; } = true;
+}
+```
+
+### 5.3 ScheduledAlarm
+
+```csharp
+[Flags]
+public enum DaysOfWeek
+{
+    None = 0,
+    Monday = 1, Tuesday = 2, Wednesday = 4, Thursday = 8,
+    Friday = 16, Saturday = 32, Sunday = 64,
+    Weekdays = Monday | Tuesday | Wednesday | Thursday | Friday,
+    Weekends = Saturday | Sunday,
+    Every = Weekdays | Weekends
+}
+
+public class ScheduledAlarm
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Label { get; set; } = "Alarm";
+    public int Hour { get; set; } = 9;
+    public int Minute { get; set; } = 0;
+    public DaysOfWeek RepeatDays { get; set; } = DaysOfWeek.Weekdays;
+    public int ExerciseIndex { get; set; } = 0;
+    public bool IsEnabled { get; set; } = true;
+
+    public TimeSpan Time => new TimeSpan(Hour, Minute, 0);
+    public bool ShouldFireOn(DayOfWeek day) { ... }
+    public DateTime GetNextFiringTime(DateTime now) { ... }
+    public ScheduledAlarm Clone() { ... }
+}
+```
+
+### 5.4 Storage Location
+
+Settings stored as JSON at: `%AppData%\DVTReminder\settings.json`
+
+------
+
+## 6. Multi-Monitor and DPI Handling
+
+### 6.1 The Problem
+
+WPF uses Device Independent Units (DIUs) at 96 DPI. WinForms `Screen.WorkingArea` returns physical pixels. Mixing these coordinate systems causes incorrect window positioning on multi-monitor setups with different DPI scaling.
+
+### 6.2 The Solution
+
+The `MonitorHelper.CenterWindowOnMonitor()` method:
+
+1. Gets target monitor's working area in pixels (WinForms `Screen`)
+2. Gets target monitor's DPI using `GetDpiForMonitor` Win32 API
+3. Converts window size from DIPs to pixels using target monitor's DPI
+4. Calculates centre position in pixels
+5. Positions window using `SetWindowPos` Win32 API (bypasses WPF coordinate conversion)
+
+### 6.3 Key Win32 APIs Used
+
+| API                | Purpose                                         |
+| ------------------ | ----------------------------------------------- |
+| `MonitorFromPoint` | Get monitor handle from screen coordinates      |
+| `GetDpiForMonitor` | Get effective DPI for specific monitor          |
+| `SetWindowPos`     | Position window using pixel coordinates         |
+
+### 6.4 Non-Focus Window Display
+
+To show reminders without stealing keyboard focus:
+
+```csharp
+// SetWindowPos flags
+private const uint SWP_NOACTIVATE = 0x0010;
+private const uint SWP_SHOWWINDOW = 0x0040;
+
+// Bring to top without activating
+SetWindowPos(handle, HWND_TOPMOST, 0, 0, 0, 0, 
+    SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_NOMOVE | SWP_NOSIZE);
+// Then remove topmost
+SetWindowPos(handle, HWND_NOTOPMOST, 0, 0, 0, 0, 
+    SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE);
+```
+
+### 6.5 DPI Awareness Manifest
+
+```xml
+<dpiAware xmlns="...">true/PM</dpiAware>
+<dpiAwareness xmlns="...">PerMonitorV2, PerMonitor</dpiAwareness>
+```
+
+------
+
+## 7. Key Implementation Details
+
+### 7.1 Image Loading
+
+Exercise images can be:
+
+- **Embedded resources**: `pack://application:,,,/Images/filename.png`
+- **File paths**: Absolute paths for user-added images
+- **Recommended size**: 900 × 400 pixels (landscape) for high-DPI support
+
+```csharp
+bool canLoad = exercise.ImagePath.StartsWith("pack://") || File.Exists(exercise.ImagePath);
+```
+
+### 7.2 Timer Architecture
+
+- `DispatcherTimer` (_countdownTimer) with 1-second interval for UI updates and alarm checking
+- `DispatcherTimer` (_reminderTimer) for interval-based reminders
+- Stores `_nextReminderTime` (interval) and `_nextScheduledAlarmTime` separately
+- Countdown display shows whichever is sooner
+
+### 7.3 Scheduled Alarm Sorting (Apple-style)
+
+Alarms sort by **next firing time**, not displayed time:
+
+```csharp
+public DateTime GetNextFiringTime(DateTime now)
+{
+    // Check today first (if time hasn't passed)
+    if (ShouldFireOn(today) && alarmTime > currentTime)
+        return now.Date.Add(alarmTime);
+    
+    // Check next 7 days
+    for (int i = 1; i <= 7; i++)
+    {
+        var checkDate = now.Date.AddDays(i);
+        if (ShouldFireOn(checkDate.DayOfWeek))
+            return checkDate.Add(alarmTime);
+    }
+    return DateTime.MaxValue;
+}
+```
+
+### 7.4 Clive the Blood Clot
+
+Visual risk indicator with configurable intervals:
+
+```csharp
+var interval = _settings.CliveIntervalMinutes; // default 90
+if (elapsed.TotalMinutes < interval)
+    imageName = "0-1.png";      // Healthy
+else if (elapsed.TotalMinutes < interval * 2)
+    imageName = "1-2.png";      // Warning
+else
+    imageName = "2-3.png";      // Danger
+```
+
+### 7.5 Settings Window Monitor Selection
+
+Uses `SelectedValue` (not `SelectedIndex`) to correctly persist monitor selection:
+
+```csharp
+// Save
+_settings.TargetMonitorIndex = (int)(MonitorComboBox.SelectedValue ?? 0);
+
+// Load
+MonitorComboBox.SelectedValue = _settings.TargetMonitorIndex;
+```
+
+### 7.6 Default Exercises Reset
+
+`SettingsManager.GetDefaultExercises()` provides the built-in exercise list for:
+- Initial settings creation
+- Restoring missing defaults
+- Full reset to defaults
+
+### 7.7 Scheduled-Only Exercises
+
+Exercises can be excluded from interval rotation:
+
+```csharp
+// In GetNextIntervalExercise()
+var includedCount = _settings.Exercises.Count(e => e.IncludeInInterval);
+if (includedCount == 0)
+    return null;  // Show generic message instead
+
+// Skip exercises with IncludeInInterval = false
+if (_settings.Exercises[index].IncludeInInterval)
+{
+    // Use this exercise
+}
+```
+
+Visual indicator (⏰) shown in exercise list via `ExerciseViewModel`:
+```csharp
+public string ScheduledOnlyIndicator => IncludeInInterval ? "" : "⏰";
+```
+
+### 7.8 Double-Booking Handling
+
+When scheduled alarms and interval reminders clash:
+
+```csharp
+// Track state
+private bool _hasPendingIntervalReminder;
+private bool _isShowingScheduledAlarm;
+private ScheduledAlarm? _pendingScheduledAlarm;
+private bool _isDialogOpen;
+
+// In ReminderTimer_Tick - queue if scheduled alarm showing
+if (_isShowingScheduledAlarm)
+{
+    _hasPendingIntervalReminder = true;
+    return;
+}
+
+// In CheckScheduledAlarms - queue if dialog open
+if (_isDialogOpen)
+{
+    _pendingScheduledAlarm = alarm;
+}
+
+// In ImMoving_Click - show pending reminders after dismissal
+if (_pendingScheduledAlarm != null) { /* show scheduled */ }
+if (_hasPendingIntervalReminder) { /* show interval */ }
+```
+
+### 7.9 Shuffle Bag Randomisation
+
+Messages use shuffle bag approach - each shown once before repeats:
+
+```csharp
+private List<int> _cliveMessageBag = new();
+
+private string GetRandomCliveMessage()
+{
+    if (_cliveMessageBag.Count == 0)
+    {
+        // Refill and shuffle
+        _cliveMessageBag = Enumerable.Range(0, CliveMessages.Length).ToList();
+        ShuffleList(_cliveMessageBag);
+    }
+    
+    int index = _cliveMessageBag[0];
+    _cliveMessageBag.RemoveAt(0);
+    return CliveMessages[index];
+}
+
+// Fisher-Yates shuffle
+private static void ShuffleList<T>(List<T> list)
+{
+    int n = list.Count;
+    while (n > 1)
+    {
+        n--;
+        int k = _random.Next(n + 1);
+        (list[k], list[n]) = (list[n], list[k]);
+    }
+}
+```
+
+------
+
+## 8. Dependencies
+
+### 8.1 NuGet Packages
+
+| Package                  | Version | Purpose                   |
+| ------------------------ | ------- | ------------------------- |
+| Hardcodet.NotifyIcon.Wpf | 1.1.0   | System tray functionality |
+
+### 8.2 Framework References
+
+```xml
+<UseWPF>true</UseWPF>
+<UseWindowsForms>true</UseWindowsForms>  <!-- For Screen.AllScreens in MonitorHelper -->
+<NoWarn>$(NoWarn);WFAC010</NoWarn>
+```
+
+`UseWindowsForms` turns on the WinForms analyser, whose WFAC010 asks for the high DPI settings to be removed from `app.manifest`.  That advice is for WinForms apps.  This app is WPF and needs the per-monitor DPI settings in the manifest (6.5), so WFAC010 is turned off.
+
+------
+
+## 9. Build and Publish
+
+### 9.1 Debug Build
+
+```bash
+dotnet build
+```
+
+### 9.2 Release Publish (Self-Contained)
+
+```bash
+dotnet publish -c Release -r win-x64 --self-contained
+```
+
+Output: `bin\Release\net8.0-windows\win-x64\publish\`
+
+### 9.3 Installer Build
+
+1. Ensure `icon.ico` exists in project root
+2. Run publish command above
+3. Compile `DVTReminder.iss` with Inno Setup
+4. Output: `DVTReminderSetup-1.4.0.exe`
+
+------
+
+## 10. Default Exercises
+
+| Name                        | Description                                                  |
+| --------------------------- | ------------------------------------------------------------ |
+| Ankle Circles               | Rotate each ankle 10 times clockwise, then anti-clockwise. Repeat 3 times. |
+| Calf Raises                 | Rise onto toes 10 times, hold 2 seconds each. Repeat 3 times. |
+| Arm Circles and Shoulder Rolls | Extend arms out, make slow circles forwards and backwards, then shoulder rolls. 10-15 reps each direction. |
+| Knee Lifts                  | Lift each knee towards chest alternately. 10 lifts per leg, repeat 3 times. |
+| Seated Torso Twists         | Sit upright, gently rotate upper body left then right. 10-15 twists each side. |
+| Walk Around                 | Walk around for 2-3 minutes. Use stairs if available.        |
+| Neck Side Tilts             | Tilt head towards each shoulder, keeping face forward. 5-10 tilts each side, repeat 2-3 times. |
+| Leg Extensions              | Extend each leg straight, hold 5 seconds. 10 times per leg, repeat 3 times. |
+| Heel-Toe Rocks              | Rock from heels to toes 15 times. Repeat 3 times.            |
+| Standing Hip Openers        | Move one leg outward in a small arc, back to centre. 10 reps per leg, repeat 3 times. |
+| Seated Foot Pumps           | Lift toes with heels down, then heels with toes down. 20-30 pumps, repeat 3 times. |
+| Marching on the Spot        | Alternately lift knees as if marching, swing arms naturally. 1-2 minutes. |
+
+------
+
+## 11. Known Limitations
+
+- Monitor indices may change if display configuration changes
+- No localisation support (English only)
+- No sound/audio alerts
+- No snooze functionality
+- Scheduled alarms limited to 5-minute increments in UI
+
+------
+
+## 12. Future Considerations
+
+### 12.1 Practical Enhancements
+
+- Snooze button
+- Statistics/tracking
+- Audio alerts
+- Do Not Disturb scheduling
+- Multiple exercise sets/profiles
+
+### 12.2 Technical Improvements
+
+- Unit tests
+- Logging
+- Auto-update mechanism
+- Localisation framework
+
+------
+
+## 13. File Checksums (for verification)
+
+To be populated after final build.
+
+------
+
+## 14. Context for AI Assistants
+
+When continuing development of this application in a new chat session:
+
+**Project Location:** `DVT Reminder\` in the repository
+
+1. **Technology**: .NET 8 WPF application using WinForms `Screen` for multi-monitor support (see 8.2)
+2. **Critical file**: `Helpers\MonitorHelper.cs` contains the DPI-aware positioning logic using Win32 APIs
+3. **DPI handling**: Must use `SetWindowPos` in pixels, not WPF `Left`/`Top` properties
+4. **Settings**: JSON file in `%AppData%\DVTReminder\settings.json`, use `SelectedValue` for ComboBox binding to monitor index
+5. **Images**: Default exercises use embedded resources with `pack://` URIs. Recommended size: 900 × 400 pixels.
+6. **Installer**: Inno Setup script `DVTReminder.iss`, publishes as self-contained x64
+7. **Reminder modes**: Can be Interval, Scheduled, or Both - check `_settings.ReminderMode`
+8. **No-focus display**: Use `SWP_NOACTIVATE` flag with `SetWindowPos` for automatic reminders
+9. **Scheduled-only exercises**: Check `Exercise.IncludeInInterval` - false means only show via scheduled alarms
+10. **Double-booking**: Track `_isDialogOpen`, `_pendingScheduledAlarm`, `_hasPendingIntervalReminder` flags
+11. **Message randomisation**: Uses shuffle bag pattern - all messages shown once before any repeats
+
+### Key files to review first:
+
+- `Models/Exercise.cs` - Exercise model with `IncludeInInterval` property
+- `Models/ScheduledAlarm.cs` - Alarm model with DaysOfWeek flags and next-firing-time logic
+- `Models/AppSettings.cs` - All settings including ReminderMode and alarm tracking
+- `Helpers/MonitorHelper.cs` - Multi-monitor positioning
+- `Helpers/SettingsManager.cs` - Settings persistence and 12 default exercises
+- `Windows/MainWindow.xaml.cs` - Timer logic, alarm checking, double-booking, shuffle bags
+- `Windows/SettingsWindow.xaml.cs` - Tabbed settings with alarm/exercise management
+- `app.manifest` - DPI awareness settings

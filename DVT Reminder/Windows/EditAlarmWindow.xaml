@@ -1,0 +1,97 @@
+<Window x:Class="DVTReminder.Windows.EditAlarmWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Edit Alarm" 
+        Height="520" Width="400"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize">
+    
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Time Selection -->
+        <GroupBox Grid.Row="0" Header="Time" Margin="0,0,0,15">
+            <StackPanel Orientation="Horizontal" Margin="10" HorizontalAlignment="Center">
+                <ComboBox x:Name="HourComboBox" 
+                          Width="70" 
+                          FontSize="24"
+                          VerticalContentAlignment="Center"/>
+                <TextBlock Text=":" 
+                           FontSize="24" 
+                           FontWeight="Bold"
+                           VerticalAlignment="Center"
+                           Margin="10,0"/>
+                <ComboBox x:Name="MinuteComboBox" 
+                          Width="70" 
+                          FontSize="24"
+                          VerticalContentAlignment="Center"/>
+            </StackPanel>
+        </GroupBox>
+
+        <!-- Repeat Days -->
+        <GroupBox Grid.Row="1" Header="Repeat" Margin="0,0,0,15">
+            <StackPanel Margin="10">
+                <WrapPanel HorizontalAlignment="Center">
+                    <CheckBox x:Name="MondayCheck" Content="Mon" Margin="5,3" MinWidth="50"/>
+                    <CheckBox x:Name="TuesdayCheck" Content="Tue" Margin="5,3" MinWidth="50"/>
+                    <CheckBox x:Name="WednesdayCheck" Content="Wed" Margin="5,3" MinWidth="50"/>
+                    <CheckBox x:Name="ThursdayCheck" Content="Thu" Margin="5,3" MinWidth="50"/>
+                    <CheckBox x:Name="FridayCheck" Content="Fri" Margin="5,3" MinWidth="50"/>
+                    <CheckBox x:Name="SaturdayCheck" Content="Sat" Margin="5,3" MinWidth="50"/>
+                    <CheckBox x:Name="SundayCheck" Content="Sun" Margin="5,3" MinWidth="50"/>
+                </WrapPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,8,0,0">
+                    <Button Content="Weekdays" 
+                            Click="Weekdays_Click" 
+                            Padding="10,3" 
+                            Margin="5,0"/>
+                    <Button Content="Every day" 
+                            Click="EveryDay_Click" 
+                            Padding="10,3" 
+                            Margin="5,0"/>
+                    <Button Content="Clear" 
+                            Click="ClearDays_Click" 
+                            Padding="10,3" 
+                            Margin="5,0"/>
+                </StackPanel>
+            </StackPanel>
+        </GroupBox>
+
+        <!-- Label -->
+        <GroupBox Grid.Row="2" Header="Label" Margin="0,0,0,15">
+            <TextBox x:Name="LabelTextBox" 
+                     Margin="10" 
+                     Text="Alarm"
+                     MaxLength="50"/>
+        </GroupBox>
+
+        <!-- Exercise Selection -->
+        <GroupBox Grid.Row="3" Header="Exercise" Margin="0,0,0,15">
+            <ComboBox x:Name="ExerciseComboBox" 
+                      Margin="10"
+                      DisplayMemberPath="Name"/>
+        </GroupBox>
+
+        <!-- Buttons -->
+        <StackPanel Grid.Row="5" 
+                    Orientation="Horizontal" 
+                    HorizontalAlignment="Right">
+            <Button Content="Save" 
+                    Style="{StaticResource PrimaryButton}"
+                    Click="Save_Click"
+                    Width="100"
+                    Margin="0,0,10,0"/>
+            <Button Content="Cancel" 
+                    Style="{StaticResource SecondaryButton}"
+                    Click="Cancel_Click"
+                    Width="100"/>
+        </StackPanel>
+    </Grid>
+</Window>

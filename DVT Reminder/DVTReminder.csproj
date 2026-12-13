@@ -1,0 +1,41 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<OutputType>WinExe</OutputType>
+		<TargetFramework>net8.0-windows</TargetFramework>
+		<Nullable>enable</Nullable>
+		<UseWPF>true</UseWPF>
+		<UseWindowsForms>true</UseWindowsForms>
+		<!-- WFAC010 assumes a WinForms app; the per-monitor DPI settings in app.manifest are needed by WPF -->
+		<NoWarn>$(NoWarn);WFAC010</NoWarn>
+		<ApplicationIcon>icon.ico</ApplicationIcon>
+		<ApplicationManifest>app.manifest</ApplicationManifest>
+		<AssemblyTitle>DVT Reminder</AssemblyTitle>
+		<Product>DVT Reminder</Product>
+		<Version>1.4.0</Version>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<Resource Include="icon.ico" />
+		<Resource Include="Images\ankle_circles.png" />
+		<Resource Include="Images\calf_raises.png" />
+		<Resource Include="Images\heel_toe_rocks.png" />
+		<Resource Include="Images\knee_lifts.png" />
+		<Resource Include="Images\leg_extensions.png" />
+		<Resource Include="Images\walk_around.png" />
+		<Resource Include="Images\arm_rolls.png" />
+		<Resource Include="Images\seated_torso_twists.png" />
+		<Resource Include="Images\neck_side_tilts.png" />
+		<Resource Include="Images\standing_hip_openers.png" />
+		<Resource Include="Images\seated_foot_pumps.png" />
+		<Resource Include="Images\marching_on_spot.png" />
+		<Resource Include="Images\0-1.png" />
+		<Resource Include="Images\1-2.png" />
+		<Resource Include="Images\2-3.png" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Hardcodet.NotifyIcon.Wpf" Version="1.1.0" />
+	</ItemGroup>
+
+</Project>

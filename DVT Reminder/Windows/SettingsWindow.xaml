@@ -1,0 +1,432 @@
+<Window x:Class="DVTReminder.Windows.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="DVT Reminder Settings" 
+        Height="650" Width="580"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize">
+    
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility"/>
+    </Window.Resources>
+    
+    <Grid Margin="15">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Tab Control -->
+        <TabControl Grid.Row="0" x:Name="MainTabControl">
+            
+            <!-- General Tab -->
+            <TabItem Header="General">
+                <StackPanel Margin="15">
+                    
+                    <!-- Monitor Selection -->
+                    <GroupBox Header="Display" Margin="0,0,0,15">
+                        <StackPanel Margin="10">
+                            <TextBlock Text="Show reminders on:" Margin="0,0,0,5"/>
+                            <ComboBox x:Name="MonitorComboBox"/>
+                        </StackPanel>
+                    </GroupBox>
+                    
+                    <!-- Reminder Mode -->
+                    <GroupBox Header="Reminder Mode" Margin="0,0,0,15">
+                        <StackPanel Margin="10">
+                            <CheckBox x:Name="IntervalModeCheck" 
+                                      Content="Fixed Interval" 
+                                      Checked="ReminderMode_Changed"
+                                      Unchecked="ReminderMode_Changed"
+                                      Margin="0,0,0,5"/>
+                            <StackPanel Orientation="Horizontal" 
+                                        Margin="20,0,0,15"
+                                        x:Name="IntervalPanel">
+                                <TextBlock Text="Remind every" VerticalAlignment="Center"/>
+                                <TextBox x:Name="IntervalTextBox" 
+                                         Width="50" 
+                                         Text="30"
+                                         Margin="8,0"
+                                         VerticalContentAlignment="Center"/>
+                                <TextBlock Text="minutes" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            
+                            <CheckBox x:Name="ScheduledModeCheck" 
+                                      Content="Scheduled Times" 
+                                      Checked="ReminderMode_Changed"
+                                      Unchecked="ReminderMode_Changed"/>
+                            <TextBlock Text="Configure alarms in the Scheduled Alarms tab"
+                                       Foreground="#666"
+                                       FontSize="11"
+                                       Margin="20,5,0,0"
+                                       x:Name="ScheduledHint"/>
+                        </StackPanel>
+                    </GroupBox>
+                    
+                    <!-- Clive Settings -->
+                    <GroupBox Header="Clive the Blood Clot" Margin="0,0,0,15">
+                        <StackPanel Margin="10">
+                            <TextBlock Text="Clive's appearance changes based on time since your last vigorous exercise."
+                                       Foreground="#666"
+                                       FontSize="11"
+                                       TextWrapping="Wrap"
+                                       Margin="0,0,0,10"/>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Change warning level every" VerticalAlignment="Center"/>
+                                <TextBox x:Name="CliveIntervalTextBox" 
+                                         Width="50" 
+                                         Text="90"
+                                         Margin="8,0"
+                                         VerticalContentAlignment="Center"/>
+                                <TextBlock Text="minutes" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <TextBlock Text="Healthy → Warning → Danger"
+                                       Foreground="#888"
+                                       FontSize="11"
+                                       Margin="0,5,0,0"/>
+                        </StackPanel>
+                    </GroupBox>
+                    
+                </StackPanel>
+            </TabItem>
+            
+            <!-- Scheduled Alarms Tab -->
+            <TabItem Header="Scheduled Alarms">
+                <Grid Margin="15">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    
+                    <!-- Header with Add button -->
+                    <Border Grid.Row="0" 
+                            BorderBrush="#DDD" 
+                            BorderThickness="0,0,0,1" 
+                            Padding="0,0,0,10" 
+                            Margin="0,0,0,10">
+                        <Grid>
+                            <TextBlock Text="Scheduled Alarms" 
+                                       FontSize="16" 
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center"/>
+                            <Button Content="+ Add Alarm" 
+                                    Style="{StaticResource SecondaryButton}"
+                                    Click="AddAlarm_Click"
+                                    HorizontalAlignment="Right"
+                                    Padding="12,6"/>
+                        </Grid>
+                    </Border>
+                    
+                    <!-- Alarm List -->
+                    <ListBox Grid.Row="1" 
+                             x:Name="AlarmListBox"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             BorderThickness="1"
+                             BorderBrush="#DDD">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                <Setter Property="Padding" Value="0"/>
+                                <Setter Property="Margin" Value="0"/>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="#EEE" 
+                                        BorderThickness="0,0,0,1" 
+                                        Padding="12,10">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="80"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        
+                                        <!-- Enable checkbox -->
+                                        <CheckBox Grid.Column="0" 
+                                                  IsChecked="{Binding IsEnabled}"
+                                                  VerticalAlignment="Center"
+                                                  Margin="0,0,15,0"
+                                                  Checked="AlarmEnabled_Changed"
+                                                  Unchecked="AlarmEnabled_Changed"/>
+                                        
+                                        <!-- Time display -->
+                                        <TextBlock Grid.Column="1" 
+                                                   Text="{Binding TimeDisplay}"
+                                                   FontSize="22"
+                                                   FontWeight="SemiBold"
+                                                   VerticalAlignment="Center"
+                                                   Foreground="#333"/>
+                                        
+                                        <!-- Details -->
+                                        <StackPanel Grid.Column="2" 
+                                                    VerticalAlignment="Center"
+                                                    Margin="10,0,0,0">
+                                            <TextBlock Text="{Binding Label}" 
+                                                       FontWeight="SemiBold"
+                                                       FontSize="13"
+                                                       Foreground="#333"/>
+                                            <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                                <TextBlock Text="{Binding RepeatDisplay}" 
+                                                           Foreground="#666"
+                                                           FontSize="11"/>
+                                                <TextBlock Text=" · " 
+                                                           Foreground="#999"
+                                                           FontSize="11"/>
+                                                <TextBlock Text="{Binding ExerciseName}" 
+                                                           Foreground="#888"
+                                                           FontSize="11"
+                                                           FontStyle="Italic"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                        
+                                        <!-- Action buttons -->
+                                        <StackPanel Grid.Column="3" 
+                                                    Orientation="Horizontal" 
+                                                    VerticalAlignment="Center">
+                                            <Button Content="📋" 
+                                                    ToolTip="Duplicate"
+                                                    Click="DuplicateAlarm_Click"
+                                                    Tag="{Binding}"
+                                                    Width="32" Height="32"
+                                                    Margin="0,0,5,0"
+                                                    Background="#F5F5F5"
+                                                    BorderBrush="#DDD"/>
+                                            <Button Content="✏" 
+                                                    ToolTip="Edit"
+                                                    Click="EditAlarm_Click"
+                                                    Tag="{Binding}"
+                                                    Width="32" Height="32"
+                                                    Margin="0,0,5,0"
+                                                    Background="#F5F5F5"
+                                                    BorderBrush="#DDD"/>
+                                            <Button Content="🗑" 
+                                                    ToolTip="Delete"
+                                                    Click="DeleteAlarm_Click"
+                                                    Tag="{Binding}"
+                                                    Width="32" Height="32"
+                                                    Background="#F5F5F5"
+                                                    BorderBrush="#DDD"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    
+                    <!-- Empty state -->
+                    <Border x:Name="NoAlarmsText"
+                            Grid.Row="1"
+                            BorderBrush="#DDD"
+                            BorderThickness="1"
+                            Background="#FAFAFA"
+                            Visibility="Collapsed">
+                        <StackPanel VerticalAlignment="Center" 
+                                    HorizontalAlignment="Center">
+                            <TextBlock Text="No alarms configured" 
+                                       FontSize="14"
+                                       Foreground="#666"
+                                       HorizontalAlignment="Center"/>
+                            <TextBlock Text="Click '+ Add Alarm' to create one"
+                                       FontSize="12"
+                                       Foreground="#999"
+                                       HorizontalAlignment="Center"
+                                       Margin="0,5,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+            
+            <!-- Exercises Tab -->
+            <TabItem Header="Exercises">
+                <Grid Margin="15">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    
+                    <!-- Header with Add and Reset buttons -->
+                    <Border Grid.Row="0" 
+                            BorderBrush="#DDD" 
+                            BorderThickness="0,0,0,1" 
+                            Padding="0,0,0,10" 
+                            Margin="0,0,0,10">
+                        <Grid>
+                            <TextBlock Text="Exercise Routines" 
+                                       FontSize="16" 
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Content="Reset..." 
+                                        Click="ResetExercises_Click"
+                                        Padding="12,6"
+                                        Margin="0,0,10,0"
+                                        Background="#F5F5F5"
+                                        BorderBrush="#DDD"/>
+                                <Button Content="+ Add Exercise" 
+                                        Style="{StaticResource SecondaryButton}"
+                                        Click="AddExercise_Click"
+                                        Padding="12,6"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    
+                    <!-- Exercise List -->
+                    <ListBox Grid.Row="1" 
+                             x:Name="ExerciseListBox"
+                             BorderThickness="1"
+                             BorderBrush="#DDD"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                <Setter Property="Padding" Value="0"/>
+                                <Setter Property="Margin" Value="0"/>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="#EEE" 
+                                        BorderThickness="0,0,0,1" 
+                                        Padding="10,8">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        
+                                        <!-- Image indicator -->
+                                        <Border Grid.Column="0" 
+                                                Width="36" Height="36" 
+                                                Background="#F0F0F0" 
+                                                CornerRadius="4"
+                                                Margin="0,0,10,0">
+                                            <TextBlock Text="📷" 
+                                                       FontSize="14"
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center"
+                                                       Visibility="{Binding HasImage, Converter={StaticResource BoolToVisibility}}"/>
+                                        </Border>
+                                        
+                                        <!-- Exercise details -->
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,5,0">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Name}" 
+                                                           FontWeight="SemiBold"
+                                                           FontSize="13"/>
+                                                <TextBlock Text="{Binding ScheduledOnlyIndicator}" 
+                                                           ToolTip="{Binding ScheduledOnlyTooltip}"
+                                                           Foreground="#E67E22"
+                                                           FontSize="12"
+                                                           Margin="5,0,0,0"
+                                                           VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding Description}" 
+                                                       Foreground="#666"
+                                                       FontSize="11"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       TextWrapping="Wrap"
+                                                       MaxHeight="32"
+                                                       LineHeight="16"/>
+                                        </StackPanel>
+                                        
+                                        <!-- Action buttons -->
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button Content="▲" 
+                                                    ToolTip="Move Up"
+                                                    Click="MoveExerciseUp_Click"
+                                                    Tag="{Binding}"
+                                                    Width="24" Height="24"
+                                                    Margin="0,0,2,0"
+                                                    Background="#F5F5F5"
+                                                    BorderBrush="#DDD"
+                                                    FontSize="9"
+                                                    Padding="0"/>
+                                            <Button Content="▼" 
+                                                    ToolTip="Move Down"
+                                                    Click="MoveExerciseDown_Click"
+                                                    Tag="{Binding}"
+                                                    Width="24" Height="24"
+                                                    Margin="0,0,6,0"
+                                                    Background="#F5F5F5"
+                                                    BorderBrush="#DDD"
+                                                    FontSize="9"
+                                                    Padding="0"/>
+                                            <Button Content="📋" 
+                                                    ToolTip="Duplicate"
+                                                    Click="DuplicateExercise_Click"
+                                                    Tag="{Binding}"
+                                                    Width="28" Height="28"
+                                                    Margin="0,0,3,0"
+                                                    Background="#F5F5F5"
+                                                    BorderBrush="#DDD"/>
+                                            <Button Content="✏" 
+                                                    ToolTip="Edit"
+                                                    Click="EditExercise_Click"
+                                                    Tag="{Binding}"
+                                                    Width="28" Height="28"
+                                                    Margin="0,0,3,0"
+                                                    Background="#F5F5F5"
+                                                    BorderBrush="#DDD"/>
+                                            <Button Content="🗑" 
+                                                    ToolTip="Delete"
+                                                    Click="DeleteExercise_Click"
+                                                    Tag="{Binding}"
+                                                    Width="28" Height="28"
+                                                    Background="#F5F5F5"
+                                                    BorderBrush="#DDD"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </TabItem>
+            
+        </TabControl>
+
+        <!-- Bottom row: Version link and buttons -->
+        <Grid Grid.Row="1" Margin="0,15,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            
+            <!-- Version link -->
+            <TextBlock x:Name="VersionTextBlock"
+                       Grid.Column="0" 
+                       VerticalAlignment="Center"
+                       Foreground="#555"
+                       Cursor="Hand"
+                       MouseLeftButtonUp="VersionLink_Click"
+                       Text="Version">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Style.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="TextDecorations" Value="Underline"/>
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+            
+            <!-- Buttons -->
+            <StackPanel Grid.Column="1" 
+                        Orientation="Horizontal">
+                <Button Content="Save" 
+                        Style="{StaticResource PrimaryButton}"
+                        Click="Save_Click"
+                        Width="100"
+                        Margin="0,0,10,0"/>
+                <Button Content="Cancel" 
+                        Style="{StaticResource SecondaryButton}"
+                        Click="Cancel_Click"
+                        Width="100"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>
