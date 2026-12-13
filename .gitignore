@@ -13,3 +13,14 @@ publish/
 # Local secrets and data
 .env
 App_Data/
+/settings.json
+
+# Installers and archives
+Releases/
+*.zip
+*.exe
+
+# Local copies of the installer script and screenshots
+/DVTReminder.iss
+/DVTReminder_old.iss
+/Description/
