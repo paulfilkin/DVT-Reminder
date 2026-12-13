@@ -1,0 +1,38 @@
+{
+  "conventionVersion": 1,
+  "setUp": "2026-12-13",
+  "language": "dotnet",
+  "options": {
+    "releaseWorkflow": true,
+    "codeQl": true,
+    "discussions": false,
+    "reviewRequired": true
+  },
+  "board": {
+    "owner": "paulfilkin",
+    "number": 20
+  },
+  "selfTestCommand": "",
+  "requiredCheck": "Build and test",
+  "notAvailable": [],
+  "answers": {
+    "description": "",
+    "projectFile": "DVT Reminder\\DVTReminder.csproj",
+    "testProject": "",
+    "buildCommand": "",
+    "testCommand": "",
+    "checklist": [
+      "one-issue",
+      "builds",
+      "tests",
+      "docs",
+      "no-secrets",
+      "no-packages",
+      "style"
+    ],
+    "behindLimit": 10,
+    "topics": [],
+    "allowedSecretFiles": []
+  },
+  "hasAnswers": true
+}
