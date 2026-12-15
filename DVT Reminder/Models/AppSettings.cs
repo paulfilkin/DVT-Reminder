@@ -45,6 +45,9 @@ public class AppSettings
     public DateTime LastAlarmCheckDate { get; set; } = DateTime.Today;
     public List<Guid> FiredAlarmsToday { get; set; } = new();
 
+    // The update check (issue 11).  Missing in older files, so the check is on.
+    public UpdateSettings Updates { get; set; } = new();
+
     /// <summary>True when a number of minutes is within the interval limits.</summary>
     public static bool IsValidInterval(int minutes) => minutes >= MinIntervalMinutes && minutes <= MaxIntervalMinutes;
 
@@ -101,6 +104,41 @@ public class AppSettings
             changed = true;
         }
 
+        if (Updates == null)
+        {
+            Updates = new();
+            changed = true;
+        }
+        else
+        {
+            if (Updates.AvailableVersion == null)
+            {
+                Updates.AvailableVersion = string.Empty;
+                changed = true;
+            }
+            if (Updates.NotifiedVersion == null)
+            {
+                Updates.NotifiedVersion = string.Empty;
+                changed = true;
+            }
+        }
+
         return changed;
     }
+}
+
+/// <summary>The update check's settings and what it last found (issue 11, TDD 7.11).</summary>
+public class UpdateSettings
+{
+    /// <summary>Check at start-up and every 24 hours; off means only when asked.</summary>
+    public bool CheckAutomatically { get; set; } = true;
+
+    /// <summary>When the update server last answered.</summary>
+    public DateTime? LastCheckUtc { get; set; }
+
+    /// <summary>A newer version found and not yet installed, offered in the tray menu; empty when none.</summary>
+    public string AvailableVersion { get; set; } = string.Empty;
+
+    /// <summary>The newer version the tray last told the user about, so each version is announced once.</summary>
+    public string NotifiedVersion { get; set; } = string.Empty;
 }

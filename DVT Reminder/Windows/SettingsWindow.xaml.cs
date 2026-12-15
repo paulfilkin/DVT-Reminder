@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -17,11 +18,16 @@ public partial class SettingsWindow : Window
     private ObservableCollection<ExerciseViewModel> _exercises;
     private ObservableCollection<AlarmViewModel> _alarms;
 
-    public SettingsWindow(AppSettings settings)
+    // Check Now (issue 11): MainWindow's update check, with this window as the owner of what it shows
+    private readonly Func<Window, Task>? _checkForUpdates;
+
+    public SettingsWindow(AppSettings settings, Func<Window, Task>? checkForUpdates = null)
     {
         InitializeComponent();
 
         _settings = settings;
+        _checkForUpdates = checkForUpdates;
+        CheckNowButton.IsEnabled = checkForUpdates != null;
         _exercises = new ObservableCollection<ExerciseViewModel>(
             settings.Exercises.Select(e => new ExerciseViewModel(e)));
         _alarms = new ObservableCollection<AlarmViewModel>(
@@ -72,6 +78,9 @@ public partial class SettingsWindow : Window
         ScheduledModeCheck.IsChecked = _settings.ReminderMode == ReminderMode.Scheduled || _settings.ReminderMode == ReminderMode.Both;
 
         UpdateModeUI();
+
+        // Updates (issue 11)
+        AutoUpdateCheck.IsChecked = _settings.Updates.CheckAutomatically;
 
         // Lists
         ExerciseListBox.ItemsSource = _exercises;
@@ -387,6 +396,30 @@ public partial class SettingsWindow : Window
         });
     }
 
+    /// <summary>Checks for updates now, whether or not the automatic check is on (issue 11).</summary>
+    private async void CheckNow_Click(object sender, RoutedEventArgs e)
+    {
+        if (_checkForUpdates == null)
+            return;
+
+        CheckNowButton.IsEnabled = false;
+        var cursor = Cursor;
+        Cursor = Cursors.AppStarting;
+        try
+        {
+            await _checkForUpdates(this);
+        }
+        catch (Exception ex)
+        {
+            App.ReportError("Unexpected error while checking for updates from Settings", ex);
+        }
+        finally
+        {
+            Cursor = cursor;
+            CheckNowButton.IsEnabled = true;
+        }
+    }
+
     private void Save_Click(object sender, RoutedEventArgs e)
     {
         bool useInterval = IntervalModeCheck.IsChecked == true;
@@ -470,6 +503,7 @@ public partial class SettingsWindow : Window
         _settings.ReminderMode = mode;
         _settings.Exercises = _exercises.Select(vm => vm.ToExercise()).ToList();
         _settings.ScheduledAlarms = _alarms.Select(vm => vm.ToAlarm()).ToList();
+        _settings.Updates.CheckAutomatically = AutoUpdateCheck.IsChecked == true;
 
         // Reset exercise index if out of range
         if (_settings.CurrentExerciseIndex >= _settings.Exercises.Count)

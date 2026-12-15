@@ -28,12 +28,14 @@ where there is one, adds instructions for that computer.
 │  │                          Log, MonitorHelper (positioning in pixels through Win32), SettingsManager (settings
 │  │                          file, defaults, the built-in exercises)
 │  ├─ Models/                 AppSettings, Exercise, ScheduledAlarm
+│  ├─ Updates/                UpdateClient (a copy of Vocabula's), UpdateService (address, public keys, check times)
 │  ├─ Windows/                MainWindow (the reminder, the tray icon, the timers), SettingsWindow, EditAlarmWindow,
-│  │                          EditExerciseWindow, ResetExercisesDialog, CliveDialog
+│  │                          EditExerciseWindow, ResetExercisesDialog, CliveDialog, UpdateWindow
 │  └─ Images/                 exercise pictures (female/ the same names with a female figure), Clive 0-1, 1-2, 2-3
 ├─ Docs/                      changelog, IT deployment guide, Working with Git, the TDD in Design/, README pictures
 │                             in images/, handover notes in Build_Progress/ (local only)
-├─ tests/DVTReminder.Tests/   xUnit unit tests for logic that takes plain values (AppSettings)
+├─ tests/DVTReminder.Tests/   xUnit unit tests for logic that takes plain values (AppSettings, the update client
+│                             and service)
 └─ Releases/                  installers (untracked)
 ```
 
@@ -82,6 +84,9 @@ changelog heading, builds, signs, publishes and tags.  Keep new changelog entrie
   with its name in a list `AddNewDefaultExercises` adds, so existing users get it once.
 - `Exercise.IncludeInInterval` false means the exercise only shows for a scheduled alarm (TDD 7.7).  Messages are
   drawn from shuffle bags: each shows once before any repeats (TDD 7.9).
+- `Updates\UpdateClient.cs` is Vocabula's with only the namespace and usings changed: a fix to one belongs in both.
+  A new update signing key is added to `UpdateConfig.PublicKeys` in a release before releases are signed with it,
+  and the private key never enters the repository (TDD 7.11).
 - A change a user would notice goes in `Docs\CHANGELOG_DVT_Reminder.md`, and a change to how it works in the TDD, in
   the same branch.
 

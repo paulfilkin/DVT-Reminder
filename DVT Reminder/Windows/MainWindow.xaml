@@ -18,6 +18,9 @@
                 <ContextMenu>
                     <MenuItem Header="Show Reminder Now" Click="ShowNow_Click"/>
                     <MenuItem Header="Settings..." Click="Settings_Click"/>
+                    <!-- Updates (issue 11): the install item shows only while a newer version is known -->
+                    <MenuItem Header="Check for Updates..." Click="CheckForUpdates_Click"/>
+                    <MenuItem x:Name="InstallUpdateItem" Visibility="Collapsed" Click="CheckForUpdates_Click"/>
                     <Separator/>
                     <MenuItem Header="Exit" Click="Exit_Click"/>
                 </ContextMenu>
