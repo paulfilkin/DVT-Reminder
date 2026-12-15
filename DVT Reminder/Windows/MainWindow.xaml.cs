@@ -910,11 +910,33 @@ public partial class MainWindow : Window
 
     private void Exit_Click(object sender, RoutedEventArgs e)
     {
+        ExitApplication();
+    }
+
+    /// <summary>
+    /// Stops the timers, removes the tray icon and ends the app.  Called by Exit on the tray menu, and by App when
+    /// the installer or uninstaller sets the exit event (issue 15).
+    /// </summary>
+    public void ExitApplication()
+    {
+        if (_isClosing) return;
+
         _isClosing = true;
         _reminderTimer.Stop();
         _countdownTimer.Stop();
         _trayIcon?.Dispose();
         Application.Current.Shutdown();
+    }
+
+    /// <summary>Tells the user this copy is already running, when a second copy is started (issue 15).</summary>
+    public void ShowAlreadyRunning()
+    {
+        if (_isClosing) return;
+
+        _trayIcon?.ShowBalloonTip(
+            "DVT Reminder is already running",
+            "Right-click the icon for Settings.",
+            BalloonIcon.Info);
     }
 
     public void RefreshSettings()

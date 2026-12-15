@@ -30,6 +30,9 @@ ArchitecturesInstallIn64BitMode=x64compatible
 WizardStyle=modern
 SetupIconFile=icon.ico
 PrivilegesRequired=lowest
+; The app's single-instance mutex (App.InstanceName in App.xaml.cs).  InitializeSetup and InitializeUninstall close
+; the running copy first; this stops setup or uninstall going ahead if one is still running.
+AppMutex=DVTReminder-7D4E8F2A-5B3C-4A91-B8E6-2F1D9C7A4E53
 
 [Files]
 ; Include everything from the publish folder (self-contained)
@@ -49,9 +52,15 @@ Name: "{userstartup}\DVT Reminder"; Filename: "{app}\DVTReminder.exe"; WorkingDi
 Name: "desktopicon"; Description: "Create a &desktop icon"; GroupDescription: "Additional icons:"
 Name: "startupicon"; Description: "Run DVT Reminder at &Windows startup"; GroupDescription: "Additional options:"
 
+[UninstallDelete]
+; The uninstaller removes every file but has left the empty install folder behind (issue 15); remove it only if empty
+Type: dirifempty; Name: "{app}"
+
 [Run]
-; Option to launch after install
-Filename: "{app}\DVTReminder.exe"; Description: "Launch DVT Reminder"; Flags: nowait postinstall skipifsilent
+; Option to launch after install, when the app wasn't already running
+Filename: "{app}\DVTReminder.exe"; Description: "Launch DVT Reminder"; Flags: nowait postinstall skipifsilent; Check: not AppWasRunning
+; Setup closed a running copy, so start the new one, also in a silent install
+Filename: "{app}\DVTReminder.exe"; Flags: nowait; Check: AppWasRunning
 
 [Code]
 // Support custom command-line parameters for silent/automated deployment:
@@ -94,5 +103,113 @@ begin
       Tasks := Tasks + 'startupicon';
     end;
     WizardSelectTasks(Tasks);
+  end;
+end;
+
+// Closing the running app (issue 15).  The app holds the mutex in AppMutex and waits on an exit event; setting
+// the event makes it remove its tray icon and end.  1.4.0 has neither, so taskkill ends any copy that is left.
+// Inno Setup calls InitializeSetup before it checks AppMutex, so the app is closed there; if setup then stops
+// without installing, DeinitializeSetup starts the old copy again.
+
+const
+  InstanceName = 'DVTReminder-7D4E8F2A-5B3C-4A91-B8E6-2F1D9C7A4E53';
+  EVENT_MODIFY_STATE = $0002;
+  UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{7D4E8F2A-5B3C-4A91-B8E6-2F1D9C7A4E53}_is1';
+
+var
+  WasRunning: Boolean;
+  InstallDone: Boolean;
+  PreviousExe: String;
+
+function OpenEvent(dwDesiredAccess: DWORD; bInheritHandle: BOOL; lpName: String): THandle;
+  external 'OpenEventW@kernel32.dll stdcall';
+function SetEvent(hEvent: THandle): BOOL;
+  external 'SetEvent@kernel32.dll stdcall';
+function CloseHandle(hObject: THandle): BOOL;
+  external 'CloseHandle@kernel32.dll stdcall';
+
+// Closes every running copy for this user; true when one was running.
+function CloseRunningApp: Boolean;
+var
+  Handle: THandle;
+  I, ResultCode: Integer;
+begin
+  Result := False;
+
+  Handle := OpenEvent(EVENT_MODIFY_STATE, False, InstanceName + '-Exit');
+  if Handle <> 0 then
+  begin
+    Result := True;
+    SetEvent(Handle);
+    CloseHandle(Handle);
+    // Up to 5 seconds for it to end cleanly
+    for I := 1 to 50 do
+    begin
+      if not CheckForMutexes(InstanceName) then
+        Break;
+      Sleep(100);
+    end;
+    Log('Asked the running DVT Reminder to exit');
+  end;
+
+  // A copy of 1.4.0, or one that didn't end
+  if Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM DVTReminder.exe', '', SW_HIDE,
+          ewWaitUntilTerminated, ResultCode) and (ResultCode = 0) then
+  begin
+    Result := True;
+    Log('Ended DVT Reminder with taskkill');
+    Sleep(500);
+  end;
+end;
+
+function AppWasRunning: Boolean;
+begin
+  Result := WasRunning;
+end;
+
+function InitializeSetup: Boolean;
+var
+  Dir: String;
+begin
+  if RegQueryStringValue(HKCU, UninstallKey, 'InstallLocation', Dir) then
+    PreviousExe := AddBackslash(Dir) + 'DVTReminder.exe';
+  WasRunning := CloseRunningApp;
+  Result := True;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+    InstallDone := True;
+end;
+
+procedure DeinitializeSetup;
+var
+  ResultCode: Integer;
+begin
+  // Setup closed the app but didn't install: start the old copy again
+  if WasRunning and not InstallDone and (PreviousExe <> '') and FileExists(PreviousExe) then
+    ExecAsOriginalUser(PreviousExe, '', ExtractFileDir(PreviousExe), SW_SHOWNORMAL, ewNoWait, ResultCode);
+end;
+
+function InitializeUninstall: Boolean;
+begin
+  CloseRunningApp;
+  Result := True;
+end;
+
+// An interactive uninstall offers to remove the settings; a silent one keeps them.
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  SettingsDir: String;
+begin
+  if (CurUninstallStep = usPostUninstall) and not UninstallSilent then
+  begin
+    SettingsDir := ExpandConstant('{userappdata}\DVTReminder');
+    if DirExists(SettingsDir) and
+       (MsgBox('Do you also want to remove your DVT Reminder settings, including your own exercises and alarms?' + #13#10#13#10 +
+               'Pictures you chose for your own exercises are not removed.',
+               mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES) then
+      DelTree(SettingsDir, True, True, True);
   end;
 end;

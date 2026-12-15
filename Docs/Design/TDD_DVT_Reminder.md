@@ -63,6 +63,7 @@ DVT Reminder\
 ├── DVTReminder.csproj           # Project file
 ├── DVTReminder.iss              # Inno Setup installer script
 ├── App.xaml                     # Application resources and styles
+├── App.xaml.cs                  # Single instance: mutex, show and exit events
 ├── app.manifest                 # DPI awareness configuration
 ├── icon.ico                     # Application icon
 ├── DVTReminder.png              # Application screenshot/logo
@@ -120,10 +121,20 @@ Installers and archives are build output and belong in an untracked `Releases\` 
 
 ### 4.1 Application Lifecycle
 
-There is no `App.xaml.cs`.  `App.xaml` opens `MainWindow` through `StartupUri` and sets `ShutdownMode="OnExplicitShutdown"`, so the app keeps running when the window is hidden.
+`App.xaml` sets `ShutdownMode="OnExplicitShutdown"`, so the app keeps running when the window is hidden.  `App.xaml.cs` creates `MainWindow` in `OnStartup`; there is no `StartupUri`.
+
+**Single instance.**  `OnStartup` takes the named mutex `DVTReminder-7D4E8F2A-5B3C-4A91-B8E6-2F1D9C7A4E53` (`App.InstanceName`, from the installer's AppId).  The names are per user session.
+
+- A second copy sets the named event `<InstanceName>-Show` and quits without a window.  The running copy shows the balloon "DVT Reminder is already running".
+- The installer and uninstaller set `<InstanceName>-Exit`.  The running copy calls `MainWindow.ExitApplication()`, the same as Exit on the tray menu: the timers stop, the tray icon is removed and the app ends.
+- The mutex name is also in `AppMutex` and the `[Code]` section of `DVTReminder.iss`; the three must change together.
 
 ```
-App.xaml (StartupUri = Windows/MainWindow.xaml)
+App.OnStartup
+    │
+    ├── Mutex held by another copy → set the Show event, quit
+    │
+    ├── Create the Show and Exit events and wait on them
     │
     ├── MainWindow constructor
     │       ├── Load settings from JSON
@@ -543,6 +554,15 @@ Output: `bin\Release\net8.0-windows\win-x64\publish\`
 3. Output: `Releases\DVTReminderSetup-<version>.exe` at the repository root (untracked)
 
 Building by hand is for trying out only.
+
+**Closing the running app.**  Setup and uninstall close a running copy before they touch the program files:
+
+1. Set the app's exit event and wait up to 5 seconds for its mutex to go.
+2. Run `taskkill /F /IM DVTReminder.exe` for any copy left: 1.4.0 has no exit event, and a copy may not respond.
+
+Inno Setup calls `InitializeSetup` before it checks `AppMutex`, so setup closes the app there; `AppMutex` then stops setup going ahead if a copy is still running (a silent install ends with exit code 1).  If setup closed a running copy, it starts the new one when it finishes, also in a silent install.  If setup stops without installing, `DeinitializeSetup` starts the old copy again from the previous install folder.
+
+An interactive uninstall asks whether to remove the settings (`%AppData%\DVTReminder`), with No as the default.  A silent uninstall keeps them.  `[UninstallDelete]` removes the install folder if it is empty: without it, an uninstall that closed the running app left the empty folder behind.
 
 ### 9.4 Releases
 
