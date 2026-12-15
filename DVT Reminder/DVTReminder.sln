@@ -5,6 +5,8 @@ VisualStudioVersion = 17.14.36717.8 d17.14
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DVTReminder", "DVTReminder.csproj", "{91BFAA1D-DDCC-9EB8-84A1-0383A626ECCE}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DVTReminder.Tests", "..\tests\DVTReminder.Tests\DVTReminder.Tests.csproj", "{EA986803-9A36-4611-9172-81272B4C1761}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -15,6 +17,10 @@ Global
 		{91BFAA1D-DDCC-9EB8-84A1-0383A626ECCE}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{91BFAA1D-DDCC-9EB8-84A1-0383A626ECCE}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{91BFAA1D-DDCC-9EB8-84A1-0383A626ECCE}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EA986803-9A36-4611-9172-81272B4C1761}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EA986803-9A36-4611-9172-81272B4C1761}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EA986803-9A36-4611-9172-81272B4C1761}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EA986803-9A36-4611-9172-81272B4C1761}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

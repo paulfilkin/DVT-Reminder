@@ -56,7 +56,10 @@ DVT-Reminder\                        # Repository root
 │   └── Design\
 │       └── TDD_DVT_Reminder.md      # This document
 │
-└── DVT Reminder\                    # The application
+├── DVT Reminder\                    # The application
+│
+└── tests\
+    └── DVTReminder.Tests\           # xUnit unit tests for logic that takes plain values
 ```
 
 ```
@@ -577,6 +580,16 @@ private static void ShuffleList<T>(List<T> list)
 | ------------------------ | ------- | ------------------------- |
 | Hardcodet.NotifyIcon.Wpf | 1.1.0   | System tray functionality |
 
+The test project, `tests\DVTReminder.Tests`, has its own packages, which never ship with the app:
+
+| Package                   | Version | Purpose                              |
+| ------------------------- | ------- | ------------------------------------ |
+| Microsoft.NET.Test.Sdk    | 18.12.0 | Test host for `dotnet test`          |
+| xunit.v3                  | 4.0.3   | Test framework                       |
+| xunit.runner.visualstudio | 4.0.1   | Runs the tests through `dotnet test` |
+
+xunit.v3 makes a test project a Microsoft Testing Platform app, which the classic `dotnet test` refuses on the .NET 10 SDK.  The project sets `IsTestingPlatformApplication` to false, so the same command runs the tests on the .NET 8 and 10 SDKs.
+
 ### 8.2 Framework References
 
 ```xml
@@ -632,6 +645,16 @@ Releases are made with multifariousRelease.  It sets the version, dates the chan
 - Changes for the next version go in `Docs\CHANGELOG_DVT_Reminder.md` under a heading `## <version> - unreleased`, which multifariousRelease finds and dates.
 - There is no tag-triggered release workflow (`releaseWorkflow` is off in `.github\designated-driver.json`): multifariousRelease makes the GitHub release itself.
 
+### 9.5 Unit Tests
+
+From the repository root:
+
+```powershell
+dotnet test "tests\DVTReminder.Tests\DVTReminder.Tests.csproj" -warnaserror
+```
+
+The tests cover logic that takes plain values, such as `AppSettings.IsValidInterval` and `AppSettings.Normalise`.  They never read or write the settings file or the log.  CI runs them with `-c Release` after the build once Designated Driver's Test project answer is set, which adds the step to `.github\workflows\ci.yml`.  Anything through the running app is checked on screen.
+
 ------
 
 ## 10. Default Exercises
@@ -684,7 +707,6 @@ The last five were added in 1.4.1.  The pictures are 1120 × 480 PNGs in `Images
 
 ### 12.2 Technical Improvements
 
-- Unit tests
 - Auto-update mechanism
 - Localisation framework
 
