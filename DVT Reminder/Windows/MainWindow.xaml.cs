@@ -32,9 +32,17 @@ public partial class MainWindow : Window
     
     // Track pending scheduled alarm when window is busy (e.g., CliveDialog open)
     private ScheduledAlarm? _pendingScheduledAlarm;
-    
-    // Track when a modal dialog is open (CliveDialog)
-    private bool _isDialogOpen;
+
+    // How many of the app's modal windows are open (Settings, the Clive question, message boxes).  A reminder due
+    // while one is open is held and shown when it closes, as a modal window disables the reminder (issue 16).
+    private int _modalDepth;
+    private bool IsModalOpen => _modalDepth > 0;
+
+    // The open Settings window, so the tray brings it forward instead of opening a second one (issue 16)
+    private SettingsWindow? _settingsWindow;
+
+    // Counts exercise pictures loaded, so a custom picture that finishes late doesn't replace a newer one
+    private int _imageLoadId;
 
     // Shuffle bags for random message selection without repeats
     private List<int> _cliveMessageBag = new();
@@ -149,22 +157,8 @@ public partial class MainWindow : Window
         }
     }
 
-    // Win32 API declarations for window management
-    [DllImport("user32.dll")]
-    private static extern bool SetForegroundWindow(IntPtr hWnd);
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr GetForegroundWindow();
-
-    [DllImport("user32.dll")]
-    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
-
-    [DllImport("user32.dll")]
-    private static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
-
-    [DllImport("kernel32.dll")]
-    private static extern uint GetCurrentThreadId();
-
+    // Win32 API declarations for window management.  AttachThreadInput is not used: it ties the app's input to the
+    // program in front, and can hang both if that program stops responding (issue 16).
     [DllImport("user32.dll")]
     private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
 
@@ -287,36 +281,89 @@ public partial class MainWindow : Window
     {
         var message = GetRandomCliveMessage();
         var cliveImagePath = GetCliveImagePath();
-        
-        _isDialogOpen = true;
+
         var dialog = new CliveDialog(message, cliveImagePath);
         dialog.Owner = this;
-        dialog.ShowDialog();
-        _isDialogOpen = false;
+        ShowModal(() => dialog.ShowDialog());
 
         if (dialog.UserConfirmed)
         {
             _settings.LastActivityReset = DateTime.Now;
             SettingsManager.Save(_settings);
             UpdateCliveImage();
-            
+
             _trayIcon?.ShowBalloonTip(
                 "Clive Reset!",
                 "Great work! Keep up the movement and hydration.",
                 BalloonIcon.Info);
         }
-        
-        // Check if a scheduled alarm fired while the dialog was open
+
+        // Show a reminder that came due while the dialog was open
+        ShowPendingReminders();
+    }
+
+    /// <summary>Shows one of the app's modal windows, holding reminders until it closes (issue 16).</summary>
+    private T ShowModal<T>(Func<T> show)
+    {
+        _modalDepth++;
+        try
+        {
+            return show();
+        }
+        finally
+        {
+            _modalDepth--;
+        }
+    }
+
+    /// <summary>
+    /// Shows a message box owned by the reminder when it is showing, so it can't open behind it, and holds
+    /// reminders while it is open (issue 16).
+    /// </summary>
+    private void ShowMessage(string text, string caption, MessageBoxImage image)
+    {
+        ShowModal(() => IsVisible
+            ? MessageBox.Show(this, text, caption, MessageBoxButton.OK, image)
+            : MessageBox.Show(text, caption, MessageBoxButton.OK, image));
+    }
+
+    /// <summary>
+    /// Shows a reminder held while a modal window was open: a scheduled alarm first, as it is likely to be
+    /// time-sensitive, then an interval reminder.  With a reminder already on screen, a message says another was
+    /// waiting.  Returns true when one was shown.
+    /// </summary>
+    private bool ShowPendingReminders()
+    {
+        if (IsModalOpen || _isClosing)
+            return false;
+
+        bool reminderShowing = IsVisible;
+
         if (_pendingScheduledAlarm != null)
         {
             var alarm = _pendingScheduledAlarm;
             _pendingScheduledAlarm = null;
-            
-            var doubleBookedMessage = GetRandomDoubleBookedMessage();
-            MessageBox.Show(doubleBookedMessage, "Scheduled Reminder!", MessageBoxButton.OK, MessageBoxImage.Information);
-            
+
+            if (reminderShowing)
+                ShowMessage(GetRandomDoubleBookedMessage(), "Scheduled Reminder!", MessageBoxImage.Information);
+
             ShowReminderForAlarm(alarm);
+            return true;
         }
+
+        if (_hasPendingIntervalReminder)
+        {
+            _hasPendingIntervalReminder = false;
+
+            if (reminderShowing)
+                ShowMessage(GetRandomDoubleBookedMessage(), "Double Reminder!", MessageBoxImage.Information);
+
+            // Go straight to the next exercise, without hiding first
+            ShowReminder();
+            return true;
+        }
+
+        return false;
     }
 
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
@@ -333,13 +380,14 @@ public partial class MainWindow : Window
 
         if (_corruptSettingsBackup != null)
         {
-            MessageBox.Show(
-                "Your settings file couldn't be read, so DVT Reminder has started with the default settings.\n\n" +
-                $"The old file has been kept as:\n{_corruptSettingsBackup}",
-                "Settings Reset",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+            var backup = _corruptSettingsBackup;
             _corruptSettingsBackup = null;
+            ShowMessage(
+                "Your settings file couldn't be read, so DVT Reminder has started with the default settings.\n\n" +
+                $"The old file has been kept as:\n{backup}",
+                "Settings Reset",
+                MessageBoxImage.Warning);
+            ShowPendingReminders();
         }
     }
 
@@ -462,8 +510,7 @@ public partial class MainWindow : Window
             _isShowingScheduledAlarm = false;
             _hasPendingIntervalReminder = false;
             _pendingScheduledAlarm = null;
-            _isDialogOpen = false;
-            
+
             Hide();
         }
     }
@@ -560,8 +607,8 @@ public partial class MainWindow : Window
                 _settings.FiredAlarmsToday.Add(alarm.Id);
                 SettingsManager.Save(_settings);
                 
-                // If a dialog is open, queue the alarm for later
-                if (_isDialogOpen)
+                // If one of the app's modal windows is open, queue the alarm for later
+                if (IsModalOpen)
                 {
                     _pendingScheduledAlarm = alarm;
                 }
@@ -586,34 +633,17 @@ public partial class MainWindow : Window
             _nextReminderTime = DateTime.Now.AddMinutes(_settings.ReminderIntervalMinutes);
             return;
         }
-        
+
+        // A modal window disables the reminder, so showing it now would leave it frozen on screen (issue 16).
+        // Hold it until the window closes.
+        if (IsModalOpen)
+        {
+            _hasPendingIntervalReminder = true;
+            _nextReminderTime = DateTime.Now.AddMinutes(_settings.ReminderIntervalMinutes);
+            return;
+        }
+
         ShowReminder();
-    }
-
-    /// <summary>
-    /// Forces the window to the foreground, even when other applications have focus.
-    /// Uses Win32 API thread attachment trick to bypass Windows focus-stealing prevention.
-    /// </summary>
-    private void ForceForeground()
-    {
-        var handle = new WindowInteropHelper(this).Handle;
-        if (handle == IntPtr.Zero) return;
-
-        var foregroundWindow = GetForegroundWindow();
-        var currentThreadId = GetCurrentThreadId();
-        var foregroundThreadId = GetWindowThreadProcessId(foregroundWindow, out _);
-
-        // Attach to the foreground window's thread to get permission to steal focus
-        if (foregroundThreadId != currentThreadId)
-        {
-            AttachThreadInput(currentThreadId, foregroundThreadId, true);
-            SetForegroundWindow(handle);
-            AttachThreadInput(currentThreadId, foregroundThreadId, false);
-        }
-        else
-        {
-            SetForegroundWindow(handle);
-        }
     }
 
     /// <summary>
@@ -647,8 +677,8 @@ public partial class MainWindow : Window
                 ImageBorder.Visibility = Visibility.Collapsed;
             }
 
-            // Use the same ShowAndPositionWindow as interval reminders, but with focus
-            ShowAndPositionWindow(stealFocus: true);
+            // Shown like an interval reminder: on top, without taking keyboard focus (issue 16)
+            ShowAndPositionWindow(stealFocus: false);
         }
         catch (Exception ex)
         {
@@ -749,55 +779,66 @@ public partial class MainWindow : Window
         ExerciseNameText.Text = exercise.Name;
         ExerciseDescriptionText.Text = exercise.Description;
 
+        // A newer exercise replaces any picture still loading for the one before
+        int loadId = ++_imageLoadId;
+        ExerciseImage.Source = null;
+        ImageBorder.Visibility = Visibility.Collapsed;
+
         // Load image if exists
-        if (!string.IsNullOrEmpty(exercise.ImagePath))
+        if (string.IsNullOrEmpty(exercise.ImagePath))
+            return;
+
+        try
         {
-            bool imageLoaded = false;
-            try
+            // The chosen figure's picture for a built-in exercise (issue 28)
+            var imagePath = ExerciseImages.Resolve(exercise.ImagePath, _settings.ExerciseFigure)!;
+
+            if (imagePath.StartsWith("pack://"))
             {
-                // The chosen figure's picture for a built-in exercise (issue 28)
-                var imagePath = ExerciseImages.Resolve(exercise.ImagePath, _settings.ExerciseFigure)!;
-
-                // Handle both pack:// URIs (embedded resources) and file paths
-                bool canLoad = imagePath.StartsWith("pack://") || File.Exists(imagePath);
-
-                if (canLoad)
-                {
-                    var bitmap = new BitmapImage();
-                    bitmap.BeginInit();
-                    bitmap.UriSource = new Uri(imagePath, UriKind.Absolute);
-                    bitmap.CacheOption = BitmapCacheOption.OnLoad;
-                    bitmap.EndInit();
-
-                    ExerciseImage.Source = bitmap;
-                    imageLoaded = true;
-                }
+                // Built into the app: loaded now
+                ExerciseImage.Source = ExerciseImages.LoadResource(imagePath);
+                ImageBorder.Visibility = Visibility.Visible;
             }
-            catch (Exception ex)
+            else
             {
-                Log.Warning($"Couldn't load the picture for \"{exercise.Name}\": {exercise.ImagePath}", ex);
-                imageLoaded = false;
+                // A file the user chose: loaded off the UI thread and added when ready (issue 16)
+                LoadCustomPicture(loadId, exercise.Name, imagePath);
             }
-
-            ImageBorder.Visibility = imageLoaded ? Visibility.Visible : Visibility.Collapsed;
         }
-        else
+        catch (Exception ex)
         {
-            ImageBorder.Visibility = Visibility.Collapsed;
+            Log.Warning($"Couldn't load the picture for \"{exercise.Name}\": {exercise.ImagePath}", ex);
+        }
+    }
+
+    private async void LoadCustomPicture(int loadId, string exerciseName, string imagePath)
+    {
+        try
+        {
+            var bitmap = await ExerciseImages.LoadFileAsync(imagePath);
+            if (bitmap == null || loadId != _imageLoadId)
+                return;
+
+            ExerciseImage.Source = bitmap;
+            ImageBorder.Visibility = Visibility.Visible;
+        }
+        catch (Exception ex)
+        {
+            Log.Warning($"Couldn't load the picture for \"{exerciseName}\": {imagePath}", ex);
         }
     }
 
     private void ShowAndPositionWindow(bool stealFocus = false)
     {
-        // Show window
+        // Show window; Show() activates it unless told not to, which would take keyboard focus (issue 16)
+        ShowActivated = stealFocus;
         Show();
         WindowState = WindowState.Normal;
 
         if (stealFocus)
         {
-            // Manual trigger - steal focus
+            // Manual trigger from the tray, which lets the app take the foreground
             Activate();
-            ForceForeground();
         }
         else
         {
@@ -839,13 +880,11 @@ public partial class MainWindow : Window
     {
         var message = GetRandomCliveMessage();
         var cliveImagePath = GetCliveImagePath();
-        
-        _isDialogOpen = true;
+
         var dialog = new CliveDialog(message, cliveImagePath);
         dialog.Owner = this;
-        dialog.ShowDialog();
-        _isDialogOpen = false;
-        
+        ShowModal(() => dialog.ShowDialog());
+
         if (dialog.UserConfirmed)
         {
             // User confirmed vigorous exercise - reset Clive
@@ -872,62 +911,98 @@ public partial class MainWindow : Window
         
         // Clear the scheduled alarm flag
         _isShowingScheduledAlarm = false;
-        
-        // Check if there's a pending scheduled alarm (priority - likely time-sensitive)
-        if (_pendingScheduledAlarm != null)
-        {
-            var alarm = _pendingScheduledAlarm;
-            _pendingScheduledAlarm = null;
-            
-            // Show double-booked message then the scheduled reminder
-            var doubleBookedMessage = GetRandomDoubleBookedMessage();
-            MessageBox.Show(doubleBookedMessage, "Scheduled Reminder!", MessageBoxButton.OK, MessageBoxImage.Information);
-            
-            ShowReminderForAlarm(alarm);
+
+        // Show a waiting scheduled alarm or interval reminder, with a double-booked message
+        if (ShowPendingReminders())
             return; // Don't hide - we're showing another reminder
-        }
-        
-        // Check if there's a pending interval reminder
-        if (_hasPendingIntervalReminder)
-        {
-            _hasPendingIntervalReminder = false;
-            
-            // Show double-booked message then the interval reminder
-            var doubleBookedMessage = GetRandomDoubleBookedMessage();
-            MessageBox.Show(doubleBookedMessage, "Double Reminder!", MessageBoxButton.OK, MessageBoxImage.Information);
-            
-            // Show the interval reminder (don't hide first - go straight to next exercise)
-            ShowReminder();
-            return; // Don't hide - we're showing another reminder
-        }
-        
+
         Hide();
         ResetTimer();
     }
 
     private void Settings_Click(object sender, RoutedEventArgs e)
     {
-        var settingsWindow = new SettingsWindow(_settings);
-        settingsWindow.Owner = this;
+        // The tray menu still works while Settings is open: bring it forward rather than open a second (issue 16)
+        if (_settingsWindow != null)
+        {
+            _settingsWindow.Activate();
+            return;
+        }
 
-        if (settingsWindow.ShowDialog() == true)
+        var settingsWindow = new SettingsWindow(_settings);
+        if (IsVisible)
+        {
+            // Opened from the reminder: over the reminder
+            settingsWindow.Owner = this;
+        }
+        else
+        {
+            // Opened from the tray with the reminder hidden: centred on the reminder's monitor, not wherever the
+            // hidden reminder was last
+            settingsWindow.WindowStartupLocation = WindowStartupLocation.Manual;
+            settingsWindow.Loaded += (_, _) =>
+            {
+                try
+                {
+                    MonitorHelper.CenterWindowOnMonitor(settingsWindow, _settings.TargetMonitorIndex);
+                }
+                catch (Exception ex)
+                {
+                    Log.Warning($"Couldn't position Settings on monitor {_settings.TargetMonitorIndex}", ex);
+                }
+            };
+        }
+
+        _settingsWindow = settingsWindow;
+        bool? saved;
+        try
+        {
+            saved = ShowModal(() => settingsWindow.ShowDialog());
+        }
+        finally
+        {
+            _settingsWindow = null;
+        }
+
+        if (saved == true)
         {
             _settings = SettingsManager.Load();
-            
+
             // Restart timers with new settings
             _reminderTimer.Stop();
             _countdownTimer.Stop();
             StartTimers();
         }
+
+        // Show a reminder that came due while Settings was open
+        ShowPendingReminders();
     }
 
     private void TrayIcon_DoubleClick(object sender, RoutedEventArgs e)
     {
-        ShowReminder(stealFocus: true);
+        ShowReminderFromTray();
     }
 
     private void ShowNow_Click(object sender, RoutedEventArgs e)
     {
+        ShowReminderFromTray();
+    }
+
+    /// <summary>
+    /// Shows a reminder now, from the tray.  With one of the app's modal windows open, that window is brought
+    /// forward instead, as the reminder would be disabled under it (issue 16).
+    /// </summary>
+    private void ShowReminderFromTray()
+    {
+        if (IsModalOpen)
+        {
+            if (_settingsWindow != null)
+                _settingsWindow.Activate();
+            else
+                Activate();
+            return;
+        }
+
         ShowReminder(stealFocus: true);
     }
 

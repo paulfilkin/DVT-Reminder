@@ -6,7 +6,6 @@
         Height="700" Width="500"
         WindowStartupLocation="Manual"
         ResizeMode="NoResize"
-        Topmost="True"
         ShowInTaskbar="True"
         WindowStyle="SingleBorderWindow">
     

@@ -172,11 +172,13 @@ App.OnStartup
             ├── Update Clive image (every minute)
             │
             ├── [Interval Mode] ReminderTimer triggers ShowReminder()
+            │       └── Held while one of the app's modal windows is open (see 7.8)
             │
             └── [Scheduled Mode] CheckScheduledAlarms()
                     │
                     └── If alarm time reached → ShowReminderForAlarm()
                             │
+                            ├── Held while one of the app's modal windows is open (see 7.8)
                             ├── Load specific exercise for alarm
                             ├── Mark alarm as fired today
                             ├── Show window WITHOUT stealing focus
@@ -185,8 +187,10 @@ App.OnStartup
 
 ### 4.2 Window Management
 
-- **MainWindow**: The reminder popup. Hidden by default, shown when timer/alarm triggers.
-- **SettingsWindow**: Modal dialog with tabbed interface (General, Scheduled Alarms, Exercises).
+- **MainWindow**: The reminder popup. Hidden by default, shown when timer/alarm triggers.  Not topmost: it opens on top of other windows, then behaves as a normal window, so it never covers the app's own dialogs.
+- **SettingsWindow**: Modal dialog with tabbed interface (General, Scheduled Alarms, Exercises).  Only one is open at a time: Settings from the tray while it is open brings it forward (`MainWindow._settingsWindow`).  Opened from the reminder, it is owned by the reminder and centred on it; opened from the tray with the reminder hidden, it has no owner and is centred on the reminder's monitor (`TargetMonitorIndex`).
+
+Every message box has an owner (`MessageBox.Show(this, ...)`), so it can't open behind another window.  `MainWindow.ShowMessage` owns its message boxes by the reminder when it is showing.
 - **EditExerciseWindow**: Modal dialog for adding/editing exercises.
 - **EditAlarmWindow**: Modal dialog for adding/editing scheduled alarms.
 - **ResetExercisesDialog**: Modal dialog for exercise reset options.
@@ -196,7 +200,7 @@ App.OnStartup
 
 Uses `Hardcodet.NotifyIcon.Wpf` NuGet package. Tray icon provides:
 
-- Double-click: Show reminder immediately (with focus)
+- Double-click: Show reminder immediately (with focus, through `Activate()`; clicking the tray lets the app take the foreground).  With one of the app's modal windows open, that window is brought forward instead.
 - Right-click menu: Settings, Show Now, Exit
 - Balloon notifications: Confirmation when exercise dismissed, Clive reset
 
@@ -346,7 +350,7 @@ The `MonitorHelper.CenterWindowOnMonitor()` method:
 
 ### 6.4 Non-Focus Window Display
 
-To show reminders without stealing keyboard focus:
+Interval reminders and scheduled alarms are shown without stealing keyboard focus.  `ShowAndPositionWindow(stealFocus: false)` sets `ShowActivated = false` before `Show()`, then:
 
 ```csharp
 // SetWindowPos flags
@@ -360,6 +364,8 @@ SetWindowPos(handle, HWND_TOPMOST, 0, 0, 0, 0,
 SetWindowPos(handle, HWND_NOTOPMOST, 0, 0, 0, 0, 
     SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE);
 ```
+
+Only the tray's Show Now and double-click take focus, with `Activate()`.  The app doesn't use `AttachThreadInput` to force the foreground: it ties the app's input to the program in front, and can hang both if that program stops responding.
 
 ### 6.5 DPI Awareness Manifest
 
@@ -382,8 +388,13 @@ Exercise images can be:
 
 ```csharp
 var imagePath = ExerciseImages.Resolve(exercise.ImagePath, _settings.ExerciseFigure)!;
-bool canLoad = imagePath.StartsWith("pack://") || File.Exists(imagePath);
+if (imagePath.StartsWith("pack://"))
+    ExerciseImage.Source = ExerciseImages.LoadResource(imagePath);   // built in: loaded now
+else
+    LoadCustomPicture(loadId, exercise.Name, imagePath);              // a file: off the UI thread
 ```
+
+**Pictures from a file** are loaded off the UI thread by `ExerciseImages.LoadFileAsync`, so a slow or unavailable network drive can't block the app.  The reminder is shown at once without the picture, and the picture is added when it has loaded.  A missing file, or one that takes longer than `ExerciseImages.FileLoadTimeout` (5 seconds), is logged as a warning and not shown.  A counter (`_imageLoadId` in the reminder, `_previewLoadId` in the editor) stops a picture that finishes late replacing a newer one.  The exercise editor's preview loads the same way.
 
 **Male or female figure.**  Settings, General, "Exercise Pictures" offers "Show the exercises done by:" A man or A woman (`AppSettings.ExerciseFigure`, `Male` by default; a file saved before 1.4.1 reads as `Male`, and an undefined value is set back to `Male` by `Normalise()`).  The picture is chosen when it is shown, and stored paths never change:
 
@@ -478,32 +489,34 @@ public string ScheduledOnlyIndicator => IncludeInInterval ? "" : "⏰";
 
 ### 7.8 Double-Booking Handling
 
-When scheduled alarms and interval reminders clash:
+When scheduled alarms and interval reminders clash, or come due while one of the app's modal windows is open:
 
 ```csharp
 // Track state
 private bool _hasPendingIntervalReminder;
 private bool _isShowingScheduledAlarm;
 private ScheduledAlarm? _pendingScheduledAlarm;
-private bool _isDialogOpen;
+private int _modalDepth;                       // Settings, the Clive question, message boxes
+private bool IsModalOpen => _modalDepth > 0;
 
-// In ReminderTimer_Tick - queue if scheduled alarm showing
-if (_isShowingScheduledAlarm)
+// In ReminderTimer_Tick - queue if a scheduled alarm is showing, or a modal window is open
+if (_isShowingScheduledAlarm || IsModalOpen)
 {
     _hasPendingIntervalReminder = true;
     return;
 }
 
-// In CheckScheduledAlarms - queue if dialog open
-if (_isDialogOpen)
+// In CheckScheduledAlarms - queue if a modal window is open
+if (IsModalOpen)
 {
     _pendingScheduledAlarm = alarm;
 }
 
-// In ImMoving_Click - show pending reminders after dismissal
-if (_pendingScheduledAlarm != null) { /* show scheduled */ }
-if (_hasPendingIntervalReminder) { /* show interval */ }
+// After ImMoving_Click, Clive_Click, Settings_Click and the start-up message
+ShowPendingReminders();   // scheduled first, then interval
 ```
+
+A modal window disables the reminder window (Settings and the Clive question are owned by it), so a reminder shown while one is open can't be clicked.  Every modal window the reminder opens goes through `ShowModal`, which counts it in `_modalDepth`; message boxes go through `ShowMessage`, which also uses it.  `ShowPendingReminders` shows the held reminder when the last one closes, with a double-booked message only when a reminder is already on screen.
 
 ### 7.9 Shuffle Bag Randomisation
 
@@ -688,9 +701,9 @@ When continuing development of this application in a new chat session:
 5. **Images**: Default exercises use embedded resources with `pack://` URIs. Recommended size: 900 × 400 pixels.
 6. **Installer**: Inno Setup script `DVTReminder.iss`, publishes as self-contained x64
 7. **Reminder modes**: Can be Interval, Scheduled, or Both - check `_settings.ReminderMode`
-8. **No-focus display**: Use `SWP_NOACTIVATE` flag with `SetWindowPos` for automatic reminders
+8. **No-focus display**: Use `SWP_NOACTIVATE` flag with `SetWindowPos` for automatic reminders, interval and scheduled.  Never `AttachThreadInput`.
 9. **Scheduled-only exercises**: Check `Exercise.IncludeInInterval` - false means only show via scheduled alarms
-10. **Double-booking**: Track `_isDialogOpen`, `_pendingScheduledAlarm`, `_hasPendingIntervalReminder` flags
+10. **Double-booking**: Track `_modalDepth`, `_pendingScheduledAlarm`, `_hasPendingIntervalReminder`; open modal windows through `ShowModal` and message boxes through `ShowMessage`
 11. **Message randomisation**: Uses shuffle bag pattern - all messages shown once before any repeats
 
 ### Key files to review first:
