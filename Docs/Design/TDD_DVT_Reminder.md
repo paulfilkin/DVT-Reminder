@@ -95,9 +95,7 @@ DVT Reminder\
 │   ├── walk_around.png
 │   ├── 0-1.png                  # Clive healthy state
 │   ├── 1-2.png                  # Clive warning state
-│   ├── 2-3.png                  # Clive danger state
-│   ├── 0-1.ico  1-2.ico  2-3.ico  # Clive icons; not in the project file
-│   └── meds.png                 # Not in the project file
+│   └── 2-3.png                  # Clive danger state
 │
 ├── Models/
 │   ├── AppSettings.cs           # Settings data model
