@@ -131,7 +131,7 @@ public partial class SettingsWindow : Window
         var exercises = _exercises.Select(vm => vm.ToExercise()).ToList();
         if (exercises.Count == 0)
         {
-            MessageBox.Show("Please add at least one exercise before creating alarms.",
+            MessageBox.Show(this, "Please add at least one exercise before creating alarms.",
                 "No Exercises", MessageBoxButton.OK, MessageBoxImage.Warning);
             MainTabControl.SelectedIndex = 2; // Switch to Exercises tab
             return;
@@ -175,7 +175,7 @@ public partial class SettingsWindow : Window
     {
         if (sender is Button button && button.Tag is AlarmViewModel vm)
         {
-            var result = MessageBox.Show(
+            var result = MessageBox.Show(this, 
                 $"Delete alarm '{vm.Label}' at {vm.TimeDisplay}?",
                 "Confirm Delete",
                 MessageBoxButton.YesNo,
@@ -315,7 +315,7 @@ public partial class SettingsWindow : Window
     {
         if (sender is Button button && button.Tag is ExerciseViewModel vm)
         {
-            var result = MessageBox.Show(
+            var result = MessageBox.Show(this, 
                 $"Delete exercise '{vm.Name}'?",
                 "Confirm Delete",
                 MessageBoxButton.YesNo,
@@ -395,7 +395,7 @@ public partial class SettingsWindow : Window
         // Must have at least one mode enabled
         if (!useInterval && !useScheduled)
         {
-            MessageBox.Show(
+            MessageBox.Show(this, 
                 "Please enable at least one reminder mode (Fixed Interval or Scheduled Times).",
                 "No Mode Selected",
                 MessageBoxButton.OK,
@@ -408,7 +408,7 @@ public partial class SettingsWindow : Window
         bool intervalValid = int.TryParse(IntervalTextBox.Text, out int interval) && AppSettings.IsValidInterval(interval);
         if (useInterval && !intervalValid)
         {
-            MessageBox.Show(
+            MessageBox.Show(this, 
                 $"Please enter a reminder interval from {AppSettings.MinIntervalMinutes} to {AppSettings.MaxIntervalMinutes} minutes.",
                 "Invalid Input",
                 MessageBoxButton.OK,
@@ -420,7 +420,7 @@ public partial class SettingsWindow : Window
         // Validate Clive interval
         if (!int.TryParse(CliveIntervalTextBox.Text, out int cliveInterval) || !AppSettings.IsValidInterval(cliveInterval))
         {
-            MessageBox.Show(
+            MessageBox.Show(this, 
                 $"Please enter a Clive interval from {AppSettings.MinIntervalMinutes} to {AppSettings.MaxIntervalMinutes} minutes.",
                 "Invalid Input",
                 MessageBoxButton.OK,
@@ -431,7 +431,7 @@ public partial class SettingsWindow : Window
 
         if (_exercises.Count == 0)
         {
-            MessageBox.Show(
+            MessageBox.Show(this, 
                 "Please add at least one exercise.",
                 "No Exercises",
                 MessageBoxButton.OK,
@@ -443,7 +443,7 @@ public partial class SettingsWindow : Window
         // Validate scheduled mode has alarms
         if (useScheduled && _alarms.Count == 0)
         {
-            MessageBox.Show(
+            MessageBox.Show(this, 
                 "Please add at least one scheduled alarm, or disable Scheduled Times.",
                 "No Alarms",
                 MessageBoxButton.OK,
@@ -484,7 +484,7 @@ public partial class SettingsWindow : Window
 
         if (!SettingsManager.Save(_settings))
         {
-            MessageBox.Show(
+            MessageBox.Show(this, 
                 "Your settings couldn't be saved.  Close any program that has the settings file open, and try again.",
                 "Settings Not Saved",
                 MessageBoxButton.OK,

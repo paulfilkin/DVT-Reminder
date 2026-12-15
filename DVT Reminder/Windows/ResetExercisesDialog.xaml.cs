@@ -18,7 +18,7 @@ public partial class ResetExercisesDialog : Window
         // Extra confirmation for destructive reset
         if (ResetAll)
         {
-            var result = MessageBox.Show(
+            var result = MessageBox.Show(this, 
                 "Are you sure you want to delete ALL exercises and reset to defaults?\n\nThis will permanently remove any custom exercises you have added.",
                 "Confirm Reset All",
                 MessageBoxButton.YesNo,

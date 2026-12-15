@@ -138,7 +138,7 @@ public partial class EditAlarmWindow : Window
         // Validation
         if (string.IsNullOrWhiteSpace(LabelTextBox.Text))
         {
-            MessageBox.Show("Please enter a label for the alarm.", "Validation", 
+            MessageBox.Show(this, "Please enter a label for the alarm.", "Validation", 
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -146,14 +146,14 @@ public partial class EditAlarmWindow : Window
         var selectedDays = GetSelectedDays();
         if (selectedDays == DaysOfWeek.None)
         {
-            MessageBox.Show("Please select at least one day for the alarm to repeat.", "Validation", 
+            MessageBox.Show(this, "Please select at least one day for the alarm to repeat.", "Validation", 
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         if (ExerciseComboBox.SelectedIndex < 0)
         {
-            MessageBox.Show("Please select an exercise.", "Validation", 
+            MessageBox.Show(this, "Please select an exercise.", "Validation", 
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }

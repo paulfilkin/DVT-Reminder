@@ -15,6 +15,9 @@ public partial class EditExerciseWindow : Window
     // The figure chosen in Settings, so the preview matches the reminder (issue 28)
     private readonly ExerciseFigure _figure;
 
+    // Counts previews loaded, so a picture that finishes late doesn't replace a newer choice
+    private int _previewLoadId;
+
     public EditExerciseWindow(Exercise? exercise, ExerciseFigure figure = ExerciseFigure.Male)
     {
         InitializeComponent();
@@ -47,6 +50,7 @@ public partial class EditExerciseWindow : Window
 
     private void ClearImage_Click(object sender, RoutedEventArgs e)
     {
+        _previewLoadId++; // A picture still loading mustn't come back
         ImagePathTextBox.Text = string.Empty;
         ImagePreviewBorder.Visibility = Visibility.Collapsed;
         ImagePreview.Source = null;
@@ -54,41 +58,47 @@ public partial class EditExerciseWindow : Window
 
     private void LoadImagePreview(string? imagePath)
     {
+        int loadId = ++_previewLoadId;
+        ImagePreview.Source = null;
+        ImagePreviewBorder.Visibility = Visibility.Collapsed;
+
         imagePath = ExerciseImages.Resolve(imagePath, _figure);
         if (string.IsNullOrEmpty(imagePath))
-        {
-            ImagePreviewBorder.Visibility = Visibility.Collapsed;
             return;
-        }
 
         try
         {
-            var bitmap = new BitmapImage();
-            bitmap.BeginInit();
-            
             if (imagePath.StartsWith("pack://"))
             {
-                bitmap.UriSource = new Uri(imagePath, UriKind.Absolute);
-            }
-            else if (File.Exists(imagePath))
-            {
-                bitmap.UriSource = new Uri(imagePath, UriKind.Absolute);
+                ImagePreview.Source = ExerciseImages.LoadResource(imagePath);
+                ImagePreviewBorder.Visibility = Visibility.Visible;
             }
             else
             {
-                ImagePreviewBorder.Visibility = Visibility.Collapsed;
-                return;
+                // A file: loaded off the UI thread, so a slow network drive can't block the editor (issue 16)
+                LoadFilePreview(loadId, imagePath);
             }
-            
-            bitmap.CacheOption = BitmapCacheOption.OnLoad;
-            bitmap.EndInit();
-            
+        }
+        catch (Exception ex)
+        {
+            Log.Warning($"Couldn't load the picture preview: {imagePath}", ex);
+        }
+    }
+
+    private async void LoadFilePreview(int loadId, string imagePath)
+    {
+        try
+        {
+            var bitmap = await ExerciseImages.LoadFileAsync(imagePath);
+            if (bitmap == null || loadId != _previewLoadId)
+                return;
+
             ImagePreview.Source = bitmap;
             ImagePreviewBorder.Visibility = Visibility.Visible;
         }
-        catch
+        catch (Exception ex)
         {
-            ImagePreviewBorder.Visibility = Visibility.Collapsed;
+            Log.Warning($"Couldn't load the picture preview: {imagePath}", ex);
         }
     }
 
@@ -98,7 +108,7 @@ public partial class EditExerciseWindow : Window
         
         if (string.IsNullOrEmpty(name))
         {
-            MessageBox.Show("Please enter an exercise name.", "Validation Error", 
+            MessageBox.Show(this, "Please enter an exercise name.", "Validation Error", 
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             NameTextBox.Focus();
             return;
