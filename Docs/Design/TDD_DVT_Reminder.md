@@ -208,8 +208,18 @@ public class AppSettings
     // Track which alarms have fired today (reset daily)
     public DateTime LastAlarmCheckDate { get; set; } = DateTime.Today;
     public List<Guid> FiredAlarmsToday { get; set; } = new();
+
+    public static bool IsValidInterval(int minutes) { ... }
+    public bool Normalise() { ... }
 }
 ```
+
+#### Interval limits
+
+`ReminderIntervalMinutes` and `CliveIntervalMinutes` must be from 1 to 1440 minutes (`MinIntervalMinutes`, `MaxIntervalMinutes`).  `DispatcherTimer` throws on an interval below 0 or over `Int32.MaxValue` milliseconds (35,791 minutes), and the reminder timer is set from the settings when the app starts, so an out-of-range value would stop it starting.
+
+- `SettingsManager.Load` calls `Normalise()`, which sets a value outside the limits back to its default (30 and 90).  The corrected value is written at the next save.
+- Settings refuses a value outside the limits in either box.  With Fixed Interval off, the interval box is saved only if it is valid; otherwise the existing value is kept.
 
 ### 5.2 Exercise
 

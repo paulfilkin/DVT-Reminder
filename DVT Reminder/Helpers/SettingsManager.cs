@@ -22,7 +22,13 @@ public static class SettingsManager
         try
         {
             var json = File.ReadAllText(ConfigFile);
-            return JsonSerializer.Deserialize<AppSettings>(json) ?? CreateDefaultSettings();
+            var settings = JsonSerializer.Deserialize<AppSettings>(json);
+            if (settings == null)
+                return CreateDefaultSettings();
+
+            // Correct out-of-range intervals in memory; the corrected values are written at the next save.
+            settings.Normalise();
+            return settings;
         }
         catch
         {
