@@ -77,7 +77,7 @@ The installer runs silently, with switches for the desktop shortcut and starting
 DVTReminderSetup-<version>.exe /VERYSILENT /SUPPRESSMSGBOXES /DesktopIcon=1 /RunAtStartup=1
 ```
 
-It installs for the user who runs it.  The [IT deployment guide](Docs/DVT%20Reminder%20-%20IT%20Deployment%20Guide.md) gives every switch, the silent uninstall and the exit codes.
+It installs for the user who runs it, so run it as that user.  The [IT deployment guide](Docs/DVT%20Reminder%20-%20IT%20Deployment%20Guide.md) gives every switch, the silent uninstall and the exit codes.
 
 ## Building from source
 
