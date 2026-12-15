@@ -44,6 +44,10 @@ public partial class MainWindow : Window
     // Counts exercise pictures loaded, so a custom picture that finishes late doesn't replace a newer one
     private int _imageLoadId;
 
+    // The reminder's size in DIPs as designed in MainWindow.xaml.  WPF changes Width and Height to follow the
+    // window's pixel size, which can be wrong after a missed scaling change, so it is kept from the start (issue 5).
+    private readonly Size _designSize;
+
     // Shuffle bags for random message selection without repeats
     private List<int> _cliveMessageBag = new();
     private List<int> _doubleBookedMessageBag = new();
@@ -173,6 +177,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        _designSize = new Size(Width, Height);
 
         _settings = SettingsManager.Load();
 
@@ -851,7 +856,7 @@ public partial class MainWindow : Window
         {
             try
             {
-                MonitorHelper.CenterWindowOnMonitor(this, _settings.TargetMonitorIndex);
+                MonitorHelper.CenterWindowOnMonitor(this, _settings.TargetMonitorIndex, _designSize);
             }
             catch (Exception ex)
             {

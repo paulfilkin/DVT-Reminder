@@ -336,15 +336,20 @@ The `MonitorHelper.CenterWindowOnMonitor()` method:
 
 1. Gets target monitor's working area in pixels (WinForms `Screen`)
 2. Gets target monitor's DPI using `GetDpiForMonitor` Win32 API
-3. Converts window size from DIPs to pixels using target monitor's DPI
+3. Converts window size from DIPs to pixels using target monitor's DPI.  It uses the window's designed size: the `designSize` argument where given, otherwise `Width` and `Height`.  WPF changes `Width` and `Height` to follow the window's pixel size, which may be wrong, so the reminder records its size from `MainWindow.xaml` when it is created (`MainWindow._designSize`) and passes it.  Settings is created each time it opens, so its `Width` and `Height` are as designed.
 4. Calculates centre position in pixels
-5. Positions window using `SetWindowPos` Win32 API (bypasses WPF coordinate conversion)
+5. Positions window using `SetWindowPos` Win32 API (bypasses WPF coordinate conversion), with `SWP_NOSIZE`, so a change of scaling between monitors is handled by Windows and WPF as usual
+6. Sets the window's size and position again with `SetWindowPos`, in pixels for the target monitor.  Windows doesn't always tell a hidden window about a scaling change (docking, sleep, remote desktop), which can leave the window at the wrong pixel size, too small for its content (issue 5).
+7. Logs a warning if the window isn't on the target monitor afterwards (`MonitorFromWindow`)
+
+The reminder and Settings (when opened from the tray with the reminder hidden) are positioned this way.
 
 ### 6.3 Key Win32 APIs Used
 
 | API                | Purpose                                         |
 | ------------------ | ----------------------------------------------- |
 | `MonitorFromPoint` | Get monitor handle from screen coordinates      |
+| `MonitorFromWindow` | Check which monitor a window ended up on       |
 | `GetDpiForMonitor` | Get effective DPI for specific monitor          |
 | `SetWindowPos`     | Position window using pixel coordinates         |
 
