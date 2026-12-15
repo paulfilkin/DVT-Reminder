@@ -5,6 +5,7 @@
 ### Fixed
 
 - **An interval out of range no longer stops the app starting** - The reminder and Clive intervals are limited to 1 to 1440 minutes.  Settings refuses a value outside that range, and a value already saved outside it is set back to its default when the app starts.
+- **Settings are saved safely** - A failed save no longer ends the app, and a save cut short no longer leaves a broken file.  A settings file that another program has open is never replaced with the defaults.  A broken settings file is kept as a backup, and the app says so when it starts with the defaults.  If Settings can't save, it says so and stays open.
 
 ## Version 1.4.0 (January 2025)
 

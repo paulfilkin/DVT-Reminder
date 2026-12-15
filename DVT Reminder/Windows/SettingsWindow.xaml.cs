@@ -468,7 +468,15 @@ public partial class SettingsWindow : Window
                 alarm.ExerciseIndex = 0;
         }
 
-        SettingsManager.Save(_settings);
+        if (!SettingsManager.Save(_settings))
+        {
+            MessageBox.Show(
+                "Your settings couldn't be saved.  Close any program that has the settings file open, and try again.",
+                "Settings Not Saved",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return;
+        }
 
         DialogResult = true;
         Close();

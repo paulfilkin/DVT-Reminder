@@ -270,9 +270,20 @@ public class ScheduledAlarm
 }
 ```
 
-### 5.4 Storage Location
+### 5.4 Storage
 
-Settings stored as JSON at: `%AppData%\DVTReminder\settings.json`
+Settings stored as JSON at: `%AppData%\DVTReminder\settings.json`.  `SettingsManager.Load` and `Save` never throw; both have overloads that take the folder, for testing.
+
+**Writing.**  `Save` writes `settings.json.tmp`, flushes it to disk, then moves it over `settings.json` in one step, so a write cut short never leaves a partial file.  A sharing violation or denied access is retried 3 times, 100 ms apart.  On failure it returns false and the old file is left whole.  The saves from timer ticks and buttons in `MainWindow` ignore a failure, as the next save writes the same data; Settings tells the user and stays open.
+
+**Reading.**  `Load` handles four cases:
+
+| File | Result |
+|---|---|
+| Missing | Defaults, saved |
+| Locked or unreadable after the retries | Defaults in memory only, and saving to that folder is refused until a later read succeeds, so a file that is only locked is never overwritten (`SettingsLoadProblem.Unreadable`) |
+| Corrupt (bad JSON, empty, or `null`) | Renamed to `settings.corrupt-<yyyyMMdd-HHmmss>.json`, then defaults, saved (`SettingsLoadProblem.Corrupt`).  The app shows a message at start naming the backup.  If it can't be renamed, it is treated as unreadable |
+| Valid | Loaded, then `Normalise()`: intervals outside the limits are reset, a null `Exercises` becomes the defaults, a null `ScheduledAlarms` or `FiredAlarmsToday` an empty list, and null entries are dropped |
 
 ------
 

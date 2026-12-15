@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using DVTReminder.Helpers;
 
 namespace DVTReminder.Models;
 
@@ -34,12 +35,39 @@ public class AppSettings
     public static bool IsValidInterval(int minutes) => minutes >= MinIntervalMinutes && minutes <= MaxIntervalMinutes;
 
     /// <summary>
-    /// Sets an interval outside the limits back to its default, so settings edited by hand or saved by an older
-    /// version can't stop the app starting.  Returns true when anything was changed.
+    /// Sets an interval outside the limits back to its default, and replaces missing lists, so settings edited by
+    /// hand or saved by an older version can't stop the app starting.  Returns true when anything was changed.
     /// </summary>
     public bool Normalise()
     {
         bool changed = false;
+
+        // A null in the file deserialises to a null list or entry, which fails later with a null reference (issue 14).
+        if (Exercises == null)
+        {
+            Exercises = SettingsManager.GetDefaultExercises();
+            changed = true;
+        }
+        else if (Exercises.RemoveAll(e => e == null) > 0)
+        {
+            changed = true;
+        }
+
+        if (ScheduledAlarms == null)
+        {
+            ScheduledAlarms = new();
+            changed = true;
+        }
+        else if (ScheduledAlarms.RemoveAll(a => a == null) > 0)
+        {
+            changed = true;
+        }
+
+        if (FiredAlarmsToday == null)
+        {
+            FiredAlarmsToday = new();
+            changed = true;
+        }
 
         if (!IsValidInterval(ReminderIntervalMinutes))
         {

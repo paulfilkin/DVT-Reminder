@@ -17,6 +17,7 @@ namespace DVTReminder.Windows;
 public partial class MainWindow : Window
 {
     private TaskbarIcon? _trayIcon;
+    private string? _corruptSettingsBackup;
     private DispatcherTimer _reminderTimer;
     private DispatcherTimer _countdownTimer;
     private AppSettings _settings;
@@ -180,7 +181,12 @@ public partial class MainWindow : Window
         InitializeComponent();
 
         _settings = SettingsManager.Load();
-        
+
+        // Kept for MainWindow_Loaded, which tells the user once the window exists (issue 14)
+        _corruptSettingsBackup = SettingsManager.LastLoadProblem == SettingsLoadProblem.Corrupt
+            ? SettingsManager.CorruptBackupPath
+            : null;
+
         // Check for daily reset
         CheckDailyReset();
         
@@ -324,6 +330,17 @@ public partial class MainWindow : Window
             "DVT Reminder Running",
             GetStartupMessage(),
             BalloonIcon.Info);
+
+        if (_corruptSettingsBackup != null)
+        {
+            MessageBox.Show(
+                "Your settings file couldn't be read, so DVT Reminder has started with the default settings.\n\n" +
+                $"The old file has been kept as:\n{_corruptSettingsBackup}",
+                "Settings Reset",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            _corruptSettingsBackup = null;
+        }
     }
 
     private string GetStartupMessage()

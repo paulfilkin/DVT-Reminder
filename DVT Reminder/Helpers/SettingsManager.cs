@@ -1,46 +1,166 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using System.Text.Json;
+using System.Threading;
 using DVTReminder.Models;
 
 namespace DVTReminder.Helpers;
 
+/// <summary>What went wrong the last time settings were loaded.</summary>
+public enum SettingsLoadProblem
+{
+    None,
+
+    /// <summary>The file couldn't be read (locked or denied).  Defaults are used in memory and the file is never saved over.</summary>
+    Unreadable,
+
+    /// <summary>The file wasn't valid settings.  It was renamed to <see cref="SettingsManager.CorruptBackupPath"/> and the defaults saved.</summary>
+    Corrupt
+}
+
 public static class SettingsManager
 {
+    private const string FileName = "settings.json";
+    private const int Retries = 3;
+    private const int RetryDelayMilliseconds = 100;
+
     private static readonly string ConfigFolder = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
         "DVTReminder");
 
-    private static readonly string ConfigFile = Path.Combine(ConfigFolder, "settings.json");
+    // Folders whose settings file couldn't be read.  Saving there is refused, so defaults never overwrite a file
+    // that is only locked (issue 14).  A later successful read lifts it.
+    private static readonly HashSet<string> SaveBlocked = new(StringComparer.OrdinalIgnoreCase);
 
-    public static AppSettings Load()
+    /// <summary>What went wrong the last time settings were loaded.</summary>
+    public static SettingsLoadProblem LastLoadProblem { get; private set; }
+
+    /// <summary>Where a corrupt settings file was moved to, when <see cref="LastLoadProblem"/> is Corrupt.</summary>
+    public static string? CorruptBackupPath { get; private set; }
+
+    public static AppSettings Load() => Load(ConfigFolder);
+
+    /// <summary>Saves the settings; returns false, and leaves the old file whole, when they couldn't be written.</summary>
+    public static bool Save(AppSettings settings) => Save(settings, ConfigFolder);
+
+    /// <summary>
+    /// Loads the settings from a folder.  Never throws: a locked or unreadable file gives defaults in memory and
+    /// blocks saving there; a corrupt file is kept as a backup and replaced with the defaults.
+    /// </summary>
+    public static AppSettings Load(string folder)
     {
-        if (!File.Exists(ConfigFile))
-            return CreateDefaultSettings();
+        LastLoadProblem = SettingsLoadProblem.None;
+        CorruptBackupPath = null;
 
+        var file = Path.Combine(folder, FileName);
+        if (!File.Exists(file))
+            return CreateDefaultSettings(folder);
+
+        string json;
         try
         {
-            var json = File.ReadAllText(ConfigFile);
-            var settings = JsonSerializer.Deserialize<AppSettings>(json);
-            if (settings == null)
-                return CreateDefaultSettings();
-
-            // Correct out-of-range intervals in memory; the corrected values are written at the next save.
-            settings.Normalise();
-            return settings;
+            json = WithRetry(() => File.ReadAllText(file));
         }
-        catch
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return CreateDefaultSettings();
+            return Unreadable(folder);
+        }
+
+        AppSettings? settings = null;
+        try
+        {
+            settings = JsonSerializer.Deserialize<AppSettings>(json);
+        }
+        catch (JsonException)
+        {
+        }
+
+        if (settings == null)
+        {
+            // Bad JSON, an empty file or a bare null: keep it beside the new file, then start again.
+            var backup = Path.Combine(folder, $"settings.corrupt-{DateTime.Now:yyyyMMdd-HHmmss}.json");
+            try
+            {
+                WithRetry(() => { File.Move(file, backup); return true; });
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // It can't be moved aside, so it mustn't be saved over either.
+                return Unreadable(folder);
+            }
+
+            SaveBlocked.Remove(folder);
+            LastLoadProblem = SettingsLoadProblem.Corrupt;
+            CorruptBackupPath = backup;
+            return CreateDefaultSettings(folder);
+        }
+
+        SaveBlocked.Remove(folder);
+
+        // Correct out-of-range intervals and missing lists in memory; the corrections are written at the next save.
+        settings.Normalise();
+        return settings;
+    }
+
+    /// <summary>
+    /// Saves the settings to a folder: written to a temporary file, then moved over the old one in one step, so a
+    /// write cut short never leaves a partial file.  Never throws; returns false when they couldn't be written.
+    /// </summary>
+    public static bool Save(AppSettings settings, string folder)
+    {
+        if (SaveBlocked.Contains(folder))
+            return false;
+
+        var file = Path.Combine(folder, FileName);
+        var temp = file + ".tmp";
+        try
+        {
+            Directory.CreateDirectory(folder);
+            var bytes = Encoding.UTF8.GetBytes(
+                JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true }));
+
+            WithRetry(() =>
+            {
+                using var stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None);
+                stream.Write(bytes, 0, bytes.Length);
+                stream.Flush(flushToDisk: true);
+                return true;
+            });
+            WithRetry(() => { File.Move(temp, file, overwrite: true); return true; });
+            return true;
+        }
+        catch (Exception)
+        {
+            try { File.Delete(temp); } catch (Exception) { }
+            return false;
         }
     }
 
-    public static void Save(AppSettings settings)
+    private static AppSettings Unreadable(string folder)
     {
-        Directory.CreateDirectory(ConfigFolder);
-        var json = JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true });
-        File.WriteAllText(ConfigFile, json);
+        SaveBlocked.Add(folder);
+        LastLoadProblem = SettingsLoadProblem.Unreadable;
+        return new AppSettings { Exercises = GetDefaultExercises() };
+    }
+
+    /// <summary>Runs a file operation, trying again a few times on a sharing violation or a denied access.</summary>
+    private static T WithRetry<T>(Func<T> action)
+    {
+        for (int attempt = 0; ; attempt++)
+        {
+            try
+            {
+                return action();
+            }
+            catch (Exception ex) when ((ex is IOException or UnauthorizedAccessException)
+                                       && ex is not FileNotFoundException and not DirectoryNotFoundException
+                                       && attempt < Retries)
+            {
+                Thread.Sleep(RetryDelayMilliseconds);
+            }
+        }
     }
 
     /// <summary>
@@ -125,14 +245,17 @@ public static class SettingsManager
         };
     }
 
-    private static AppSettings CreateDefaultSettings()
+    private static AppSettings CreateDefaultSettings(string folder)
     {
         var settings = new AppSettings
         {
             Exercises = GetDefaultExercises()
         };
 
-        Save(settings);
+        // There is no file to protect now, so saving is allowed again.  A failed save is ignored: the next one
+        // writes the same settings.
+        SaveBlocked.Remove(folder);
+        Save(settings, folder);
         return settings;
     }
 }
