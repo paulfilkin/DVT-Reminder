@@ -46,12 +46,18 @@ DVTReminderSetup-1.4.0.exe /VERYSILENT /SUPPRESSMSGBOXES /TASKS="desktopicon,sta
 "%LocalAppData%\Programs\DVTReminder\unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES
 ```
 
+A silent uninstall keeps the user's settings in `%AppData%\DVTReminder`.  To remove them too, delete that folder after the uninstall.  An interactive uninstall asks.
+
+## Running Copies
+
+Setup and uninstall close DVT Reminder first if it is running for the user, including a copy of 1.4.0.  When setup closed a running copy, it starts the new version when it finishes, also in a silent install.  If a copy can't be closed, setup stops with exit code 1 and nothing is changed.
+
 ## Exit Codes
 
 | Code | Meaning |
 |---|---|
 | 0 | Success |
-| 1 | Setup failed to initialise |
+| 1 | Setup failed to initialise, or DVT Reminder couldn't be closed |
 | 2 | User cancelled (interactive only) |
 | 3 | Fatal error during install |
 | 4 | Install not possible (e.g. architecture mismatch) |
