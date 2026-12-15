@@ -39,7 +39,7 @@ When it's time, the reminder opens on the monitor you chose, without taking the 
   <img src="Docs/images/tray-menu.png" width="400" alt="The tray icon's menu: Show Reminder Now, Settings and Exit">
 </p>
 
-The app lives in the system tray.  Double-click the icon to show a reminder now, or right-click it for **Show Reminder Now**, **Settings** and **Exit**.
+The app lives in the system tray.  Double-click the icon to show a reminder now, or right-click it for **Show Reminder Now**, **Settings**, **Check for Updates** and **Exit**.
 
 <p align="center">
   <img src="Docs/images/settings-general.png" width="270" alt="The General settings tab: the monitor for reminders, the exercise pictures shown done by a woman, fixed interval every 30 minutes, scheduled times on, and Clive's warning level every 90 minutes">
@@ -49,7 +49,7 @@ The app lives in the system tray.  Double-click the icon to show a reminder now,
 
 | Settings tab | What it does |
 |---|---|
-| General | The monitor for reminders, who does the exercises in the pictures, the reminder interval, scheduled times on or off, and how fast Clive gets worse |
+| General | The monitor for reminders, who does the exercises in the pictures, the reminder interval, scheduled times on or off, how fast Clive gets worse, and the update check |
 | Scheduled Alarms | Alarms at set times of day, each on chosen days and with its own exercise |
 | Exercises | Add, edit, reorder, duplicate and delete exercises, or restore the defaults |
 
@@ -59,6 +59,7 @@ The app lives in the system tray.  Double-click the icon to show a reminder now,
 - **Shows you what to do.**  It comes with 17 exercises, each with a picture, shown done by a man or a woman as you choose in Settings.  Add your own, with your own images (900 × 400 pixels recommended).  An exercise can be set as scheduled-only, which suits reminders that aren't exercise, such as medication.
 - **Keeps count with Clive.**  Clive goes from healthy to warning to danger, one step every 90 minutes by default, until you confirm real exercise.
 - **Stays out of the way.**  Reminders open on the monitor you choose, in the right place across monitors with different scaling, and never take keyboard focus.
+- **Keeps itself up to date.**  It checks for a newer version once a day and offers it in the tray menu; it installs only when you choose.  Turn the check off in **Settings**, **General**.
 - **Needs nothing else.**  It installs per user with no admin rights, and the installer includes .NET.  Settings are kept in `%AppData%\DVTReminder\settings.json`.
 
 ## Getting started

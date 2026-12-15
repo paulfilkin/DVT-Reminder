@@ -107,6 +107,14 @@ Then install it again as the user.
 
 Setup and uninstall close DVT Reminder first if it is running for the user, including a copy of 1.4.0.  When setup closed a running copy, it starts the new version when it finishes, also in a silent install.  If a copy can't be closed, setup stops with exit code 1 and nothing is changed.
 
+## Updates
+
+From 1.4.1, DVT Reminder checks for a newer version a minute after it starts and then every 24 hours.  It asks `https://multifarious.filkin.com/wp-json/multifarious-updates/v1/products/dvt-reminder/latest`, sending only its own version, and uses the Windows proxy settings.  The download comes from the same host.  If the check can't reach the server, nothing is shown to the user.
+
+A newer version is offered in the tray menu and in one tray notification.  Nothing is installed until the user chooses Install.  The installer is checked against the release's signature and checksum, then runs silently: it closes DVT Reminder, installs for the same user, keeps the settings and starts the new version.
+
+To turn the automatic check off, untick **Check for updates automatically** in Settings, General, or set `"CheckAutomatically": false` in the `"Updates"` section of the user's `settings.json` while DVT Reminder isn't running.  The user can still check from the tray menu.
+
 ## Exit Codes
 
 | Code | Meaning |

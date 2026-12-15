@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
@@ -10,6 +11,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using DVTReminder.Helpers;
 using DVTReminder.Models;
+using DVTReminder.Updates;
 using Hardcodet.Wpf.TaskbarNotification;
 
 namespace DVTReminder.Windows;
@@ -40,6 +42,12 @@ public partial class MainWindow : Window
 
     // The open Settings window, so the tray brings it forward instead of opening a second one (issue 16)
     private SettingsWindow? _settingsWindow;
+
+    // The automatic update check (issue 11): a minute after start-up, then every 24 hours, or an hour after a
+    // failed check.  The tray menu's install item shows while a newer version is known.
+    private readonly DispatcherTimer _updateTimer;
+    private bool _checkingForUpdates;
+    private System.Windows.Controls.MenuItem? _installUpdateItem;
 
     // Counts exercise pictures loaded, so a custom picture that finishes late doesn't replace a newer one
     private int _imageLoadId;
@@ -204,6 +212,12 @@ public partial class MainWindow : Window
             Interval = TimeSpan.FromSeconds(1)
         };
         _countdownTimer.Tick += (s, e) => RunTick("the countdown timer", () => CountdownTimer_Tick(s, e));
+
+        // The automatic update check (issue 11)
+        _installUpdateItem = _trayIcon?.ContextMenu?.Items.OfType<System.Windows.Controls.MenuItem>()
+            .FirstOrDefault(item => item.Name == "InstallUpdateItem");
+        _updateTimer = new DispatcherTimer { Interval = UpdateService.FirstCheckAfter };
+        _updateTimer.Tick += (s, e) => RunTick("the update timer", UpdateTimer_Tick);
 
         // Start minimised to tray
         Loaded += MainWindow_Loaded;
@@ -376,6 +390,12 @@ public partial class MainWindow : Window
         // Hide to tray on startup
         Hide();
         StartTimers();
+
+        // Updates (issue 11): installers from an earlier update go, a version found earlier is offered, and the
+        // automatic check starts
+        UpdateService.CleanTempFolder();
+        ShowKnownUpdate();
+        RestartUpdateTimer();
 
         // Show balloon tip
         _trayIcon?.ShowBalloonTip(
@@ -934,7 +954,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var settingsWindow = new SettingsWindow(_settings);
+        var settingsWindow = new SettingsWindow(_settings, CheckForUpdatesAsync);
         if (IsVisible)
         {
             // Opened from the reminder: over the reminder
@@ -977,10 +997,214 @@ public partial class MainWindow : Window
             _reminderTimer.Stop();
             _countdownTimer.Stop();
             StartTimers();
+
+            // The automatic update check may have been turned on or off
+            if (!_settings.Updates.CheckAutomatically)
+                _updateTimer.Stop();
+            else if (!_updateTimer.IsEnabled)
+                RestartUpdateTimer();
+            ShowKnownUpdate();
         }
 
         // Show a reminder that came due while Settings was open
         ShowPendingReminders();
+    }
+
+    // ---- Updates (issue 11, TDD 7.11) ----
+
+    /// <summary>Starts the automatic check a minute from now, when it is turned on.</summary>
+    private void RestartUpdateTimer()
+    {
+        _updateTimer.Stop();
+        if (!_settings.Updates.CheckAutomatically || _isClosing)
+            return;
+        _updateTimer.Interval = UpdateService.FirstCheckAfter;
+        _updateTimer.Start();
+    }
+
+    private void UpdateTimer_Tick()
+    {
+        _ = AutomaticUpdateCheckAsync();
+    }
+
+    /// <summary>
+    /// The automatic check: silent, and never takes the focus.  A newer version shows the tray menu's install item
+    /// and, once per version, a tray notification.  A failure is logged and tried again in an hour.
+    /// </summary>
+    private async Task AutomaticUpdateCheckAsync()
+    {
+        if (_checkingForUpdates || _isClosing || !_settings.Updates.CheckAutomatically)
+            return;
+
+        _checkingForUpdates = true;
+        _updateTimer.Stop();
+        try
+        {
+            var result = await UpdateService.CheckAsync();
+            if (_isClosing)
+                return;
+
+            if (result.Outcome == UpdateOutcome.Failed)
+            {
+                Log.Warning($"The automatic update check failed: {result.Error}");
+                _updateTimer.Interval = UpdateService.RetryAfter;
+            }
+            else
+            {
+                UpdateService.Record(_settings.Updates, result, DateTime.UtcNow);
+                var newer = UpdateService.NewerVersion(_settings.Updates, UpdateService.Client.Current);
+                bool announce = newer != null && newer != _settings.Updates.NotifiedVersion;
+                if (announce)
+                    _settings.Updates.NotifiedVersion = newer!;
+                SettingsManager.Save(_settings);
+                ShowKnownUpdate();
+
+                if (announce)
+                {
+                    _trayIcon?.ShowBalloonTip(
+                        "Update available",
+                        $"DVT Reminder {newer} is available. Right-click the icon and choose Install Update.",
+                        BalloonIcon.Info);
+                }
+                _updateTimer.Interval = UpdateService.CheckEvery;
+            }
+        }
+        catch (Exception ex)
+        {
+            App.ReportError("Unexpected error in the automatic update check", ex);
+            _updateTimer.Interval = UpdateService.RetryAfter;
+        }
+        finally
+        {
+            _checkingForUpdates = false;
+            if (!_isClosing && _settings.Updates.CheckAutomatically)
+                _updateTimer.Start();
+        }
+    }
+
+    /// <summary>Shows the tray menu's install item while a version found earlier is newer than this one.</summary>
+    private void ShowKnownUpdate()
+    {
+        if (_installUpdateItem == null)
+            return;
+
+        var newer = UpdateService.NewerVersion(_settings.Updates, UpdateService.Client.Current);
+        _installUpdateItem.Header = newer != null ? $"Install Update {newer}..." : string.Empty;
+        _installUpdateItem.Visibility = newer != null ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void CheckForUpdates_Click(object sender, RoutedEventArgs e)
+    {
+        // With one of the app's windows open, bring it forward rather than open another over it (issue 16)
+        if (IsModalOpen)
+        {
+            if (_settingsWindow != null)
+                _settingsWindow.Activate();
+            else
+                Activate();
+            return;
+        }
+
+        _ = CheckForUpdatesAsync(null);
+    }
+
+    /// <summary>
+    /// Check for Updates, Install Update and Settings' Check Now: always checks, and says what it found.  A newer
+    /// version opens the update window; Install downloads and verifies it and starts the installer, which closes the
+    /// app and starts the new version.  <paramref name="owner"/> is Settings when asked from there, else null.
+    /// </summary>
+    public async Task CheckForUpdatesAsync(Window? owner)
+    {
+        try
+        {
+            var result = await UpdateService.CheckAsync();
+            if (_isClosing)
+                return;
+
+            if (result.Outcome != UpdateOutcome.Failed)
+            {
+                UpdateService.Record(_settings.Updates, result, DateTime.UtcNow);
+                // Asked for, so it needs no notification later
+                if (UpdateService.NewerVersion(_settings.Updates, UpdateService.Client.Current) is { } newer)
+                    _settings.Updates.NotifiedVersion = newer;
+                SettingsManager.Save(_settings);
+                ShowKnownUpdate();
+            }
+
+            switch (result.Outcome)
+            {
+                case UpdateOutcome.Available:
+                case UpdateOutcome.Required:
+                    OfferUpdate(owner, result);
+                    break;
+                case UpdateOutcome.UpToDate:
+                case UpdateOutcome.NoRelease:
+                    ShowUpdateMessage(owner, $"You have the latest version of DVT Reminder ({UpdateService.Client.Current}).",
+                        MessageBoxImage.Information);
+                    break;
+                default:
+                    Log.Warning($"The update check failed: {result.Error}");
+                    ShowUpdateMessage(owner, $"DVT Reminder couldn't check for updates.\n\n{UpdateService.Describe(result.Error)}",
+                        MessageBoxImage.Warning);
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            App.ReportError("Unexpected error while checking for updates", ex);
+        }
+
+        // Show a reminder that came due while the update window or a message was open
+        ShowPendingReminders();
+    }
+
+    /// <summary>The update window; on Install, the verified installer is started.</summary>
+    private void OfferUpdate(Window? owner, UpdateCheckResult result)
+    {
+        var window = new UpdateWindow(UpdateService.Client, result.Info!, result.Outcome == UpdateOutcome.Required);
+        if (owner != null)
+        {
+            window.Owner = owner;
+        }
+        else if (IsVisible)
+        {
+            window.Owner = this;
+        }
+        else
+        {
+            // From the tray with the reminder hidden: centred on the reminder's monitor, as Settings is
+            window.WindowStartupLocation = WindowStartupLocation.Manual;
+            window.ShowInTaskbar = true;
+            window.Loaded += (_, _) =>
+            {
+                try
+                {
+                    MonitorHelper.CenterWindowOnMonitor(window, _settings.TargetMonitorIndex);
+                }
+                catch (Exception ex)
+                {
+                    Log.Warning($"Couldn't position the update window on monitor {_settings.TargetMonitorIndex}", ex);
+                }
+            };
+        }
+
+        if (ShowModal(() => window.ShowDialog()) != true || window.InstallerPath is not { } installer)
+            return;
+
+        if (!UpdateService.StartInstaller(installer))
+        {
+            ShowUpdateMessage(owner, "The update was downloaded, but its installer couldn't be started. Details were saved to:\n" + Log.Folder,
+                MessageBoxImage.Warning);
+        }
+    }
+
+    /// <summary>A message about updates, in front of Settings when asked from there.</summary>
+    private void ShowUpdateMessage(Window? owner, string text, MessageBoxImage image)
+    {
+        if (owner != null)
+            ShowModal(() => MessageBox.Show(owner, text, "DVT Reminder Updates", MessageBoxButton.OK, image));
+        else
+            ShowMessage(text, "DVT Reminder Updates", image);
     }
 
     private void TrayIcon_DoubleClick(object sender, RoutedEventArgs e)
@@ -1027,6 +1251,7 @@ public partial class MainWindow : Window
         _isClosing = true;
         _reminderTimer.Stop();
         _countdownTimer.Stop();
+        _updateTimer.Stop();
         _trayIcon?.Dispose();
         Application.Current.Shutdown();
     }

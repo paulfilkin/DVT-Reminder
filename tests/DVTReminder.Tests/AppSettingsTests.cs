@@ -127,6 +127,26 @@ public class AppSettingsTests
     }
 
     [Fact]
+    public void Normalise_ReplacesMissingUpdateSettingsWithTheCheckOn()
+    {
+        var settings = new AppSettings { Updates = null! };
+
+        Assert.True(settings.Normalise());
+        Assert.True(settings.Updates.CheckAutomatically);
+        Assert.Equal(string.Empty, settings.Updates.AvailableVersion);
+    }
+
+    [Fact]
+    public void Normalise_ReplacesMissingUpdateVersions()
+    {
+        var settings = new AppSettings { Updates = new UpdateSettings { AvailableVersion = null!, NotifiedVersion = null! } };
+
+        Assert.True(settings.Normalise());
+        Assert.Equal(string.Empty, settings.Updates.AvailableVersion);
+        Assert.Equal(string.Empty, settings.Updates.NotifiedVersion);
+    }
+
+    [Fact]
     public void Normalise_ReportsNoChangeTheSecondTime()
     {
         var settings = new AppSettings { ReminderIntervalMinutes = 0, Exercises = null! };

@@ -106,6 +106,10 @@ DVT Reminder\
 │   ├── Exercise.cs              # Exercise data model
 │   └── ScheduledAlarm.cs        # Scheduled alarm model with ReminderMode enum
 │
+├── Updates/
+│   ├── UpdateClient.cs          # Asks the update server, downloads and verifies an installer (7.11)
+│   └── UpdateService.cs         # The address, the public keys, the check times, the installer start
+│
 ├── Windows/
 │   ├── CliveDialog.xaml             # Clive reset confirmation dialog
 │   ├── CliveDialog.xaml.cs
@@ -118,7 +122,9 @@ DVT Reminder\
 │   ├── ResetExercisesDialog.xaml    # Exercise reset options dialog
 │   ├── ResetExercisesDialog.xaml.cs
 │   ├── SettingsWindow.xaml          # Settings dialog (tabbed)
-│   └── SettingsWindow.xaml.cs
+│   ├── SettingsWindow.xaml.cs
+│   ├── UpdateWindow.xaml            # Offers a newer version, downloads and verifies it (7.11)
+│   └── UpdateWindow.xaml.cs
 │
 └── bin\  obj\                   # Build output, not tracked
 ```
@@ -203,8 +209,8 @@ Every message box has an owner (`MessageBox.Show(this, ...)`), so it can't open 
 Uses `Hardcodet.NotifyIcon.Wpf` NuGet package. Tray icon provides:
 
 - Double-click: Show reminder immediately (with focus, through `Activate()`; clicking the tray lets the app take the foreground).  With one of the app's modal windows open, that window is brought forward instead.
-- Right-click menu: Settings, Show Now, Exit
-- Balloon notifications: Confirmation when exercise dismissed, Clive reset
+- Right-click menu: Show Reminder Now, Settings, Check for Updates, Install Update (only while a newer version is known, section 7.11), Exit
+- Balloon notifications: Confirmation when exercise dismissed, Clive reset, a newer version (once per version)
 
 ### 4.4 Reminder Modes
 
@@ -245,6 +251,9 @@ public class AppSettings
     // Track which alarms have fired today (reset daily)
     public DateTime LastAlarmCheckDate { get; set; } = DateTime.Today;
     public List<Guid> FiredAlarmsToday { get; set; } = new();
+
+    // The update check: CheckAutomatically, LastCheckUtc, AvailableVersion, NotifiedVersion (section 7.11)
+    public UpdateSettings Updates { get; set; } = new();
 
     public static bool IsValidInterval(int minutes) { ... }
     public bool Normalise() { ... }
@@ -568,6 +577,18 @@ private static void ShuffleList<T>(List<T> list)
 - **Personal data.**  `C:\Users\<name>\` in any message or stack is written as `C:\Users\<user>\`.  Exercise names and picture paths are logged; settings contents are not.
 - **Never throws.**  A log that can't be written is skipped.  `Log.Write` takes the folder, for testing.
 
+### 7.11 Updates
+
+DVT Reminder asks multifarious.filkin.com for the latest release and installs it when the user chooses.  `Updates\UpdateClient.cs` is a copy of Vocabula's, with only the namespace and the usings changed; a fix to one belongs in both.
+
+- **The question.**  `GET https://multifarious.filkin.com/wp-json/multifarious-updates/v1/products/dvt-reminder/latest?channel=stable&current=<version>`, with the User-Agent `DVTReminder/<version>`.  The answer is the release multifariousRelease published: version, date, size, SHA-256, signature, key ID, download address and notes.  Nothing else is sent.
+- **The signature.**  multifariousRelease signs `multifarious-update-v1\n<slug>\n<version>\n<releaseChannel>\n<sha256>\n<size>` with ECDSA P-256 and SHA-256 (DER, Base64).  The app knows the public keys in `UpdateConfig.PublicKeys`, by key ID (`dvt-2026-1`).  An answer signed with an unknown key, or whose signature, product, channel or version doesn't match, is refused.  A new key is added to the list in a release before releases are signed with it.  The private key is never in the repository.
+- **The download.**  Only from the endpoint's own host, over HTTPS.  It goes to `%TEMP%\DVTReminder\Updates\DVTReminderSetup-<version>.exe` (the server's file name isn't signed, so it isn't used), and is kept only if its size and SHA-256 match the signed ones; otherwise it is deleted.  The folder is emptied at each start.
+- **Automatic check.**  On by default (`Updates.CheckAutomatically`; Settings, General, "Check for updates automatically").  A minute after start-up, then every 24 hours; after a failed check, again in an hour.  A failure is logged and nothing is shown.  A newer version is saved in `Updates.AvailableVersion`, shows "Install Update <version>..." in the tray menu, also after a restart, and a tray notification once per version (`Updates.NotifiedVersion`).  Nothing takes the focus (6.4).
+- **Check when asked.**  "Check for Updates..." in the tray menu, "Install Update", and "Check Now" in Settings always check and say what they found, through `ShowModal` and `ShowMessage` (7.8).  From Settings, the messages and the update window open in front of Settings.
+- **Installing.**  `UpdateWindow` shows the version, its date and the notes (Markdown heading and bold marks taken out), and Install downloads with a progress bar and verifies.  The app then starts the installer with `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART`.  Setup closes the app, installs and starts the new version (9.3), keeping the settings.  A release marked as required (the current version below the release's `minimumVersion`) says so in the window's heading; the user can still choose Later.
+- **Older versions.**  1.4.0 and earlier have no update check.  Users of those install 1.4.1 or later by hand once.
+
 ------
 
 ## 8. Dependencies
@@ -651,7 +672,7 @@ From the repository root:
 dotnet test "tests\DVTReminder.Tests\DVTReminder.Tests.csproj" -warnaserror
 ```
 
-The tests cover logic that takes plain values, such as `AppSettings.IsValidInterval` and `AppSettings.Normalise`.  They never read or write the settings file or the log.  CI runs them with `-c Release` after the build, in the "Unit tests" step of `.github\workflows\ci.yml`, and skips them when the build is skipped.  Anything through the running app is checked on screen.
+The tests cover logic that takes plain values, such as `AppSettings.IsValidInterval` and `AppSettings.Normalise`, and the update client and service (7.11), whose checks answer through a stand-in HTTP handler and sign with a test key made for each run.  They never read or write the settings file or the log.  CI runs them with `-c Release` after the build, in the "Unit tests" step of `.github\workflows\ci.yml`, and skips them when the build is skipped.  Anything through the running app is checked on screen.
 
 ------
 
@@ -705,7 +726,6 @@ The last five were added in 1.4.1.  The pictures are 1120 × 480 PNGs in `Images
 
 ### 12.2 Technical Improvements
 
-- Auto-update mechanism
 - Localisation framework
 
 ------
