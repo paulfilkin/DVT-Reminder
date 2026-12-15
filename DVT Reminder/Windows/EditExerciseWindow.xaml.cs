@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Windows;
 using System.Windows.Media.Imaging;
+using DVTReminder.Helpers;
 using DVTReminder.Models;
 using Microsoft.Win32;
 
@@ -11,9 +12,13 @@ public partial class EditExerciseWindow : Window
 {
     public Exercise? Exercise { get; private set; }
 
-    public EditExerciseWindow(Exercise? exercise)
+    // The figure chosen in Settings, so the preview matches the reminder (issue 28)
+    private readonly ExerciseFigure _figure;
+
+    public EditExerciseWindow(Exercise? exercise, ExerciseFigure figure = ExerciseFigure.Male)
     {
         InitializeComponent();
+        _figure = figure;
 
         if (exercise != null)
         {
@@ -49,6 +54,7 @@ public partial class EditExerciseWindow : Window
 
     private void LoadImagePreview(string? imagePath)
     {
+        imagePath = ExerciseImages.Resolve(imagePath, _figure);
         if (string.IsNullOrEmpty(imagePath))
         {
             ImagePreviewBorder.Visibility = Visibility.Collapsed;

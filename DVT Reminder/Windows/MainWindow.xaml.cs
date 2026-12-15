@@ -755,14 +755,17 @@ public partial class MainWindow : Window
             bool imageLoaded = false;
             try
             {
+                // The chosen figure's picture for a built-in exercise (issue 28)
+                var imagePath = ExerciseImages.Resolve(exercise.ImagePath, _settings.ExerciseFigure)!;
+
                 // Handle both pack:// URIs (embedded resources) and file paths
-                bool canLoad = exercise.ImagePath.StartsWith("pack://") || File.Exists(exercise.ImagePath);
+                bool canLoad = imagePath.StartsWith("pack://") || File.Exists(imagePath);
 
                 if (canLoad)
                 {
                     var bitmap = new BitmapImage();
                     bitmap.BeginInit();
-                    bitmap.UriSource = new Uri(exercise.ImagePath, UriKind.Absolute);
+                    bitmap.UriSource = new Uri(imagePath, UriKind.Absolute);
                     bitmap.CacheOption = BitmapCacheOption.OnLoad;
                     bitmap.EndInit();
 

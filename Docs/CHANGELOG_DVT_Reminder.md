@@ -5,6 +5,7 @@
 ### Added
 
 - **Five new exercises** - Seated Ankle Pumps and Circles, Seated Chest Openers, Seated Shoulder Rolls and Neck Stretch, Standing Calf Raises and Stretch, and Wrist and Forearm Stretch.  They are added to your exercises once, the first time 1.4.1 starts; if you delete one afterwards, it stays deleted.
+- **Choose who does the exercises** - Settings, General has "Show the exercises done by:" A man or A woman, for the pictures of the built-in exercises.  Pictures you chose for your own exercises don't change.  A man is shown until you change it.
 
 ### Changed
 

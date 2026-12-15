@@ -30,6 +30,14 @@
                             <ComboBox x:Name="MonitorComboBox"/>
                         </StackPanel>
                     </GroupBox>
+
+                    <!-- Exercise picture figure (issue 28) -->
+                    <GroupBox Header="Exercise Pictures" Margin="0,0,0,15">
+                        <StackPanel Margin="10">
+                            <TextBlock Text="Show the exercises done by:" Margin="0,0,0,5"/>
+                            <ComboBox x:Name="FigureComboBox"/>
+                        </StackPanel>
+                    </GroupBox>
                     
                     <!-- Reminder Mode -->
                     <GroupBox Header="Reminder Mode" Margin="0,0,0,15">
