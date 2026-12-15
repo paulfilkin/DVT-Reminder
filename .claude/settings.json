@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dotnet publish \"DVT Reminder/DVTReminder.csproj\" -c Release -r win-x64 --self-contained)",
+      "PowerShell(dotnet publish \"DVT Reminder\\DVTReminder.csproj\" -c Release -r win-x64 --self-contained)"
+    ]
+  }
+}

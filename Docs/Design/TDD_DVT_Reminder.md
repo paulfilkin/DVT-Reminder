@@ -45,6 +45,9 @@ DVT Reminder is a Windows desktop application that displays periodic exercise re
 DVT-Reminder\                        # Repository root
 ├── README.md
 ├── CONTRIBUTING.md
+├── CLAUDE.md                        # Project instructions for Claude Code
+├── LICENSE                          # MIT
+├── .claude\settings.json            # The project's own allow list for Claude Code
 ├── .github\  .githooks\             # Designated Driver: forms, workflows, hooks
 ├── Docs\
 │   ├── CHANGELOG_DVT_Reminder.md    # Version history
@@ -590,17 +593,19 @@ private static void ShuffleList<T>(List<T> list)
 
 ### 9.1 Debug Build
 
-```bash
-dotnet build
+From the repository root:
+
+```powershell
+dotnet build "DVT Reminder\DVTReminder.csproj" -warnaserror
 ```
 
 ### 9.2 Release Publish (Self-Contained)
 
-```bash
-dotnet publish -c Release -r win-x64 --self-contained
+```powershell
+dotnet publish "DVT Reminder\DVTReminder.csproj" -c Release -r win-x64 --self-contained
 ```
 
-Output: `bin\Release\net8.0-windows\win-x64\publish\`
+Output: `DVT Reminder\bin\Release\net8.0-windows\win-x64\publish\`
 
 ### 9.3 Installer Build
 
@@ -693,29 +698,5 @@ To be populated after final build.
 
 ## 14. Context for AI Assistants
 
-When continuing development of this application in a new chat session:
-
-**Project Location:** `DVT Reminder\` in the repository
-
-1. **Technology**: .NET 8 WPF application using WinForms `Screen` for multi-monitor support (see 8.2)
-2. **Critical file**: `Helpers\MonitorHelper.cs` contains the DPI-aware positioning logic using Win32 APIs
-3. **DPI handling**: Must use `SetWindowPos` in pixels, not WPF `Left`/`Top` properties
-4. **Settings**: JSON file in `%AppData%\DVTReminder\settings.json`, use `SelectedValue` for ComboBox binding to monitor index
-5. **Images**: Default exercises use embedded resources with `pack://` URIs. Recommended size: 900 × 400 pixels.
-6. **Installer**: Inno Setup script `DVTReminder.iss`, publishes as self-contained x64
-7. **Reminder modes**: Can be Interval, Scheduled, or Both - check `_settings.ReminderMode`
-8. **No-focus display**: Use `SWP_NOACTIVATE` flag with `SetWindowPos` for automatic reminders, interval and scheduled.  Never `AttachThreadInput`.
-9. **Scheduled-only exercises**: Check `Exercise.IncludeInInterval` - false means only show via scheduled alarms
-10. **Double-booking**: Track `_modalDepth`, `_pendingScheduledAlarm`, `_hasPendingIntervalReminder`; open modal windows through `ShowModal` and message boxes through `ShowMessage`
-11. **Message randomisation**: Uses shuffle bag pattern - all messages shown once before any repeats
-
-### Key files to review first:
-
-- `Models/Exercise.cs` - Exercise model with `IncludeInInterval` property
-- `Models/ScheduledAlarm.cs` - Alarm model with DaysOfWeek flags and next-firing-time logic
-- `Models/AppSettings.cs` - All settings including ReminderMode and alarm tracking
-- `Helpers/MonitorHelper.cs` - Multi-monitor positioning
-- `Helpers/SettingsManager.cs` - Settings persistence and 12 default exercises
-- `Windows/MainWindow.xaml.cs` - Timer logic, alarm checking, double-booking, shuffle bags
-- `Windows/SettingsWindow.xaml.cs` - Tabbed settings with alarm/exercise management
-- `app.manifest` - DPI awareness settings
+The layout, the build commands, the working rules and the things that catch you out are in `CLAUDE.md` at the
+repository root.
