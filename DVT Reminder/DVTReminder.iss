@@ -12,9 +12,9 @@
 [Setup]
 ; Basic Information
 AppName=DVT Reminder
-AppVersion=1.4.0
-AppVerName=DVT Reminder 1.4.0
-VersionInfoVersion=1.4.0.0
+AppVersion=1.5.0
+AppVerName=DVT Reminder 1.5.0
+VersionInfoVersion=1.5.0.0
 AppPublisher=multifarious
 AppPublisherURL=https://multifarious.filkin.com/
 AppId={{7D4E8F2A-5B3C-4A91-B8E6-2F1D9C7A4E53}
@@ -24,7 +24,7 @@ UninstallDisplayIcon={app}\DVTReminder.exe
 Compression=lzma2
 SolidCompression=yes
 OutputDir=..\Releases
-OutputBaseFilename=DVTReminderSetup-1.4.0
+OutputBaseFilename=DVTReminderSetup-1.5.0
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 WizardStyle=modern

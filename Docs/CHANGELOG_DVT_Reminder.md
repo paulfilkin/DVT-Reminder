@@ -1,6 +1,6 @@
 # DVT Reminder Changelog
 
-## 1.5.0 - unreleased
+## 1.5.0 - 15 December 2026
 
 ### Added
 
