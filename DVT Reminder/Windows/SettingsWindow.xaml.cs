@@ -391,26 +391,24 @@ public partial class SettingsWindow : Window
             return;
         }
 
-        // Validate interval if enabled
-        if (useInterval)
+        // Validate interval if enabled.  When it isn't, the box's value is kept only if it is valid (issue 13).
+        bool intervalValid = int.TryParse(IntervalTextBox.Text, out int interval) && AppSettings.IsValidInterval(interval);
+        if (useInterval && !intervalValid)
         {
-            if (!int.TryParse(IntervalTextBox.Text, out int interval) || interval < 1)
-            {
-                MessageBox.Show(
-                    "Please enter a valid interval (minimum 1 minute).",
-                    "Invalid Input",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
-                MainTabControl.SelectedIndex = 0;
-                return;
-            }
+            MessageBox.Show(
+                $"Please enter a reminder interval from {AppSettings.MinIntervalMinutes} to {AppSettings.MaxIntervalMinutes} minutes.",
+                "Invalid Input",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            MainTabControl.SelectedIndex = 0;
+            return;
         }
 
         // Validate Clive interval
-        if (!int.TryParse(CliveIntervalTextBox.Text, out int cliveInterval) || cliveInterval < 1)
+        if (!int.TryParse(CliveIntervalTextBox.Text, out int cliveInterval) || !AppSettings.IsValidInterval(cliveInterval))
         {
             MessageBox.Show(
-                "Please enter a valid Clive interval (minimum 1 minute).",
+                $"Please enter a Clive interval from {AppSettings.MinIntervalMinutes} to {AppSettings.MaxIntervalMinutes} minutes.",
                 "Invalid Input",
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
@@ -452,7 +450,8 @@ public partial class SettingsWindow : Window
 
         // Save settings
         _settings.TargetMonitorIndex = (int)(MonitorComboBox.SelectedValue ?? 0);
-        _settings.ReminderIntervalMinutes = int.TryParse(IntervalTextBox.Text, out int mins) ? mins : 30;
+        if (intervalValid)
+            _settings.ReminderIntervalMinutes = interval;
         _settings.CliveIntervalMinutes = cliveInterval;
         _settings.ReminderMode = mode;
         _settings.Exercises = _exercises.Select(vm => vm.ToExercise()).ToList();

@@ -1,5 +1,11 @@
 # DVT Reminder Changelog
 
+## 1.4.1 - unreleased
+
+### Fixed
+
+- **An interval out of range no longer stops the app starting** - The reminder and Clive intervals are limited to 1 to 1440 minutes.  Settings refuses a value outside that range, and a value already saved outside it is set back to its default when the app starts.
+
 ## Version 1.4.0 (January 2025)
 
 ### New Features
