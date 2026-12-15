@@ -1,11 +1,11 @@
 # DVT Reminder Changelog
 
-## 1.4.1 - unreleased
+## 1.5.0 - unreleased
 
 ### Added
 
-- **Five new exercises** - Seated Ankle Pumps and Circles, Seated Chest Openers, Seated Shoulder Rolls and Neck Stretch, Standing Calf Raises and Stretch, and Wrist and Forearm Stretch.  They are added to your exercises once, the first time 1.4.1 starts; if you delete one afterwards, it stays deleted.
-- **Updates from the app** - DVT Reminder checks for a newer version a minute after it starts and once a day.  A newer version is offered in the tray menu, with one notification; it shows what's new, and Install downloads it, checks it is genuine, and updates and restarts the app, keeping your settings.  Check for Updates in the tray menu, or Check Now in Settings, General, checks at once.  Untick "Check for updates automatically" there to stop the daily check.  Versions before 1.4.1 have no update check, so 1.4.1 is installed by hand.
+- **Five new exercises** - Seated Ankle Pumps and Circles, Seated Chest Openers, Seated Shoulder Rolls and Neck Stretch, Standing Calf Raises and Stretch, and Wrist and Forearm Stretch.  They are added to your exercises once, the first time 1.5.0 starts; if you delete one afterwards, it stays deleted.
+- **Updates from the app** - DVT Reminder checks for a newer version a minute after it starts and once a day.  A newer version is offered in the tray menu, with one notification; it shows what's new, and Install downloads it, checks it is genuine, and updates and restarts the app, keeping your settings.  Check for Updates in the tray menu, or Check Now in Settings, General, checks at once.  Untick "Check for updates automatically" there to stop the daily check.  Versions before 1.5.0 have no update check, so 1.5.0 is installed by hand.
 - **Choose who does the exercises** - Settings, General has "Show the exercises done by:" A man or A woman, for the pictures of the built-in exercises.  Pictures you chose for your own exercises don't change.  A man is shown until you change it.
 
 ### Changed

@@ -250,7 +250,7 @@ public static class SettingsManager
                 ImagePath = "pack://application:,,,/Images/marching_on_spot.png"
             },
 
-            // Added in 1.4.1 (issue 24); existing settings get these once, through AddNewDefaultExercises
+            // Added in 1.5.0 (issue 24); existing settings get these once, through AddNewDefaultExercises
             new Exercise
             {
                 Name = "Seated Ankle Pumps and Circles",
@@ -284,7 +284,7 @@ public static class SettingsManager
         };
     }
 
-    /// <summary>The version of the built-in exercise list.  2 added five exercises in 1.4.1 (issue 24).</summary>
+    /// <summary>The version of the built-in exercise list.  2 added five exercises in 1.5.0 (issue 24).</summary>
     public const int CurrentDefaultExercisesVersion = 2;
 
     // The exercises each version of the list added, by name
