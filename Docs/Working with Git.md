@@ -84,7 +84,7 @@ git config core.hooksPath .githooks
 **Check it works.**  Run the checks; they should pass.
 
 ```powershell
-dotnet build "DVT Reminder\DVTReminder.csproj" -warnaserror
+dotnet test "tests\DVTReminder.Tests\DVTReminder.Tests.csproj"
 ```
 
 ## 3. Before you start each piece of work
@@ -143,7 +143,7 @@ You can't push to `main`: every change goes through a branch and a pull request.
 
 | To | Run |
 |---|---|
-| Run the checks | `dotnet build "DVT Reminder\DVTReminder.csproj" -warnaserror` |
+| Run the checks | `dotnet test "tests\DVTReminder.Tests\DVTReminder.Tests.csproj"` |
 | See which files you changed | `git status` |
 | See the changes themselves | `git diff` |
 | Save a step as a commit | `git add -A`, then `git commit -m "Add feedback export"` |

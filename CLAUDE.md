@@ -51,8 +51,7 @@ Unit tests:
 dotnet test "tests\DVTReminder.Tests\DVTReminder.Tests.csproj" -warnaserror
 ```
 
-The build is clean: 0 warnings, 0 errors.  CI (the "Build and test" check) runs the build with `-c Release`, and
-the tests once Designated Driver's Test project answer is set.  The tests
+The build is clean: 0 warnings, 0 errors.  CI (the "Build and test" check) runs both with `-c Release`.  The tests
 never read or write settings or the log.  There is no self-test: anything through the running app is checked on
 screen.
 
