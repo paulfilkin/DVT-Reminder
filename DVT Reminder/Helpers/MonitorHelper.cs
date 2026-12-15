@@ -28,7 +28,12 @@ public static class MonitorHelper
         return monitors;
     }
 
-    public static void CenterWindowOnMonitor(Window window, int monitorIndex)
+    /// <summary>
+    /// Centres a window on a monitor, sized in pixels for that monitor's scaling.  <paramref name="designSize"/> is
+    /// the window's size in DIPs as designed; without it, its current Width and Height are used.  A window kept
+    /// between showings should pass it, as WPF changes Width and Height to follow a wrong pixel size (issue 5).
+    /// </summary>
+    public static void CenterWindowOnMonitor(Window window, int monitorIndex, Size? designSize = null)
     {
         var screens = Screen.AllScreens;
         if (screens.Length == 0) return;
@@ -55,16 +60,29 @@ public static class MonitorHelper
         double scaleX = dpiX / 96.0;
         double scaleY = dpiY / 96.0;
 
-        // Convert window size (DIPs) to pixels for the target monitor
-        int windowWidthPx = (int)Math.Round(window.ActualWidth * scaleX);
-        int windowHeightPx = (int)Math.Round(window.ActualHeight * scaleY);
+        // Convert window size (DIPs) to pixels for the target monitor.  The designed size where there is one, as
+        // ActualWidth/ActualHeight follow the window's pixel size, which may be wrong (issue 5).
+        double widthDips = designSize?.Width ?? (double.IsNaN(window.Width) ? window.ActualWidth : window.Width);
+        double heightDips = designSize?.Height ?? (double.IsNaN(window.Height) ? window.ActualHeight : window.Height);
+        int windowWidthPx = (int)Math.Round(widthDips * scaleX);
+        int windowHeightPx = (int)Math.Round(heightDips * scaleY);
 
         int leftPx = workAreaPx.Left + (workAreaPx.Width - windowWidthPx) / 2;
         int topPx = workAreaPx.Top + (workAreaPx.Height - windowHeightPx) / 2;
 
-        // Position using Win32 API in pixels - bypasses WPF coordinate conversion
+        // Position using Win32 API in pixels - bypasses WPF coordinate conversion.  Moved first, so a change of
+        // scaling between monitors is handled by Windows and WPF as usual.
         SetWindowPos(hwnd, IntPtr.Zero, leftPx, topPx, 0, 0,
             SWP_NOZORDER | SWP_NOSIZE | SWP_NOACTIVATE);
+
+        // Then sized and placed for the monitor's scaling.  Windows doesn't always tell a hidden window about a
+        // scaling change (docking, sleep, remote desktop), which can leave the window too small for its content
+        // (issue 5).
+        SetWindowPos(hwnd, IntPtr.Zero, leftPx, topPx, windowWidthPx, windowHeightPx,
+            SWP_NOZORDER | SWP_NOACTIVATE);
+
+        if (MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) != hMonitor)
+            Log.Warning($"The window \"{window.Title}\" isn't on monitor {monitorIndex} after positioning");
     }
 
     // ---- P/Invoke ----
@@ -92,6 +110,9 @@ public static class MonitorHelper
 
     [DllImport("User32.dll")]
     private static extern IntPtr MonitorFromPoint(POINT pt, int dwFlags);
+
+    [DllImport("User32.dll")]
+    private static extern IntPtr MonitorFromWindow(IntPtr hwnd, int dwFlags);
 
     [DllImport("Shcore.dll")]
     private static extern int GetDpiForMonitor(IntPtr hmonitor, MonitorDpiType dpiType, out uint dpiX, out uint dpiY);

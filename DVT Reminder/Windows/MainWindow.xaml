@@ -121,7 +121,7 @@
             <Button Content="⚙ Settings" 
                     Style="{StaticResource SecondaryButton}"
                     Click="Settings_Click"
-                    Width="100"/>
+                    MinWidth="100"/>
         </StackPanel>
     </Grid>
 </Window>

@@ -18,6 +18,7 @@
 - **Only one copy runs, and uninstalling closes it** - Starting DVT Reminder again no longer starts a second copy; the running one says it is already running.  Setup and uninstall close the running copy first, so nothing is left behind, and setup starts the new version again when it closed one.  Uninstalling asks whether to remove your settings too; a silent uninstall keeps them.
 - **An unexpected error no longer closes the app without a word** - The error is written to a log in `%LocalAppData%\DVTReminder\logs`, the app tells you once, in plain words, where the details are, and it keeps running.  If the error happens while the app is starting, it says it couldn't start.
 - **The reminder no longer opens frozen over Settings** - A reminder that comes due while Settings, the Clive question or a message from the app is open waits until it closes.  Settings opens only once, on the monitor chosen for reminders, and messages open in front of their window, not behind the reminder.  Scheduled reminders no longer take keyboard focus, and the reminder is no longer kept above every other window.  A picture you chose on a slow or unavailable network drive no longer holds up the reminder: it is added when it has loaded, or left out after 5 seconds.
+- **The reminder is always its full size** - The reminder is sized for the scaling of the monitor it opens on each time it appears, so it can no longer open too small, with its content cut off, after a change of scaling.  The Settings button on the reminder no longer reads "Setting".
 
 ## Version 1.4.0 (January 2025)
 
