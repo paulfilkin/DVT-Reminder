@@ -1,3 +1,14 @@
+; DVT Reminder installer (Inno Setup 6).
+;
+; Build first, from the repository root:
+;   dotnet publish "DVT Reminder\DVTReminder.csproj" -c Release -r win-x64 --self-contained true
+; then:
+;   & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "DVT Reminder\DVTReminder.iss"
+;
+; The setup executable is written to Releases\ (untracked).  The version appears on four lines below and must
+; match <Version> in DVTReminder.csproj.  Releases are made with multifariousRelease, which sets all five lines;
+; never change them by hand.  Never change AppId: Inno Setup uses it to upgrade an existing installation in place.
+
 [Setup]
 ; Basic Information
 AppName=DVT Reminder
@@ -12,7 +23,7 @@ DefaultGroupName=DVT Reminder
 UninstallDisplayIcon={app}\DVTReminder.exe
 Compression=lzma2
 SolidCompression=yes
-OutputDir=.
+OutputDir=..\Releases
 OutputBaseFilename=DVTReminderSetup-1.4.0
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible

@@ -31,11 +31,14 @@ dotnet build "DVT Reminder\DVTReminder.csproj"
 dotnet run --project "DVT Reminder\DVTReminder.csproj"
 ```
 
-To build the installer, publish self-contained, then compile `DVT Reminder\DVTReminder.iss` with Inno Setup:
+To build the installer, publish self-contained, then compile `DVT Reminder\DVTReminder.iss` with Inno Setup.  The installer is written to `Releases\`:
 
 ```powershell
 dotnet publish "DVT Reminder\DVTReminder.csproj" -c Release -r win-x64 --self-contained
+& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "DVT Reminder\DVTReminder.iss"
 ```
+
+That is for trying out only.  Releases are made with multifariousRelease, which sets the version and builds, signs and publishes the installer.
 
 ## Layout
 
