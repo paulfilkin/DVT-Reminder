@@ -29,10 +29,11 @@ Most people mean to, then forget while they work.  DVT Reminder sits in the tray
 ## The screens
 
 <p align="center">
-  <img src="Docs/images/reminder-window.png" width="400" alt="The Time to Move reminder: the Knee Lifts exercise with its picture and instructions, the time to the next reminder, Clive in the corner, and the I'm Moving and Settings buttons">
+  <img src="Docs/images/reminder-male.png" width="330" alt="The Time to Move reminder for Seated Chest Openers, the picture showing a man doing the exercise, with its instructions, the time to the next reminder, Clive in the corner, and the I'm Moving and Settings buttons">
+  <img src="Docs/images/reminder-female.png" width="330" alt="The same reminder with the picture showing a woman doing the exercise">
 </p>
 
-When it's time, the reminder opens on the monitor you chose, without taking the keyboard from what you're typing.  It shows the exercise, the time to the next reminder and Clive.  Press **I'm Moving!** to close it.  If you have done 15 minutes of vigorous exercise and had a drink of water, you can say so, and Clive goes back to healthy.
+When it's time, the reminder opens on the monitor you chose, without taking the keyboard from what you're typing.  It shows the exercise, the time to the next reminder and Clive.  The pictures show the exercise done by a man or a woman, as you choose in **Settings**, **General**.  Press **I'm Moving!** to close it.  If you have done 15 minutes of vigorous exercise and had a drink of water, you can say so, and Clive goes back to healthy.
 
 <p align="center">
   <img src="Docs/images/tray-menu.png" width="400" alt="The tray icon's menu: Show Reminder Now, Settings and Exit">
@@ -41,14 +42,14 @@ When it's time, the reminder opens on the monitor you chose, without taking the 
 The app lives in the system tray.  Double-click the icon to show a reminder now, or right-click it for **Show Reminder Now**, **Settings** and **Exit**.
 
 <p align="center">
-  <img src="Docs/images/settings-general.png" width="270" alt="The General settings tab: the monitor for reminders, fixed interval every 30 minutes, scheduled times, and Clive's warning level every 90 minutes">
-  <img src="Docs/images/settings-scheduled.png" width="270" alt="The Scheduled Alarms tab: a list of alarms, each with its time, its days and its exercise">
-  <img src="Docs/images/settings-exercises.png" width="270" alt="The Exercises tab: the exercise routines, each with buttons to move it up or down, duplicate, edit or delete it">
+  <img src="Docs/images/settings-general.png" width="270" alt="The General settings tab: the monitor for reminders, the exercise pictures shown done by a woman, fixed interval every 30 minutes, scheduled times on, and Clive's warning level every 90 minutes">
+  <img src="Docs/images/settings-scheduled.png" width="270" alt="The Scheduled Alarms tab: six alarms in time order, each with its time, its name, its days and its exercise">
+  <img src="Docs/images/settings-exercises.png" width="270" alt="The Exercises tab, scrolled to the end of the list: the exercise routines, each with buttons to move it up or down, duplicate, edit or delete it">
 </p>
 
 | Settings tab | What it does |
 |---|---|
-| General | The monitor for reminders, the reminder interval, scheduled times on or off, and how fast Clive gets worse |
+| General | The monitor for reminders, who does the exercises in the pictures, the reminder interval, scheduled times on or off, and how fast Clive gets worse |
 | Scheduled Alarms | Alarms at set times of day, each on chosen days and with its own exercise |
 | Exercises | Add, edit, reorder, duplicate and delete exercises, or restore the defaults |
 
