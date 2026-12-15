@@ -18,6 +18,10 @@ public class AppSettings
     public int CurrentExerciseIndex { get; set; } = 0;
     public List<Exercise> Exercises { get; set; } = new();
 
+    // The version of the built-in exercise list these settings have had (SettingsManager.CurrentDefaultExercisesVersion).
+    // Missing in files saved before 1.4.1, so it reads as 0 and the newer built-in exercises are added once (issue 24).
+    public int DefaultExercisesVersion { get; set; } = 0;
+
     // Clive the blood clot tracking
     public DateTime LastActivityReset { get; set; } = DateTime.Now;
     public DateTime LastStartDate { get; set; } = DateTime.Today;

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Threading;
@@ -101,6 +102,7 @@ public static class SettingsManager
 
         // Correct out-of-range intervals and missing lists in memory; the corrections are written at the next save.
         settings.Normalise();
+        AddNewDefaultExercises(settings);
         return settings;
     }
 
@@ -241,15 +243,82 @@ public static class SettingsManager
                 Name = "Marching on the Spot",
                 Description = "Stand upright and alternately lift your knees as if marching. Swing your arms naturally. Do this for 1 to 2 minutes. Have a drink of water!",
                 ImagePath = "pack://application:,,,/Images/marching_on_spot.png"
+            },
+
+            // Added in 1.4.1 (issue 24); existing settings get these once, through AddNewDefaultExercises
+            new Exercise
+            {
+                Name = "Seated Ankle Pumps and Circles",
+                Description = "While seated, point your toes up towards you, then down, 15 times. Then lift one foot slightly and circle the ankle 10 times each way, and change feet. Have a drink of water!",
+                ImagePath = "pack://application:,,,/Images/seated_ankle_pumps_circles.png"
+            },
+            new Exercise
+            {
+                Name = "Seated Chest Openers",
+                Description = "Sit upright away from the back of the chair. Clasp your hands behind you and gently squeeze your shoulder blades together for 5 seconds, then open your arms wide to the sides and hold for 5 seconds. Repeat 5 times. Have a drink of water!",
+                ImagePath = "pack://application:,,,/Images/seated_chest_openers.png"
+            },
+            new Exercise
+            {
+                Name = "Seated Shoulder Rolls and Neck Stretch",
+                Description = "Sit upright and roll your shoulders backwards 10 times. Then place one hand on your head and gently tilt your head towards that shoulder. Hold for 15 seconds, then change sides. Have a drink of water!",
+                ImagePath = "pack://application:,,,/Images/seated_shoulder_rolls_stretch.png"
+            },
+            new Exercise
+            {
+                Name = "Standing Calf Raises and Stretch",
+                Description = "Hold the back of a chair and rise onto your toes 15 times. Then step one foot back, keep that heel on the floor and lean forward gently until you feel the stretch in the calf. Hold for 20 seconds on each leg. Have a drink of water!",
+                ImagePath = "pack://application:,,,/Images/standing_calf_raise_stretch.png"
+            },
+            new Exercise
+            {
+                Name = "Wrist and Forearm Stretch",
+                Description = "Hold one arm out in front, palm down. With the other hand, gently bend the wrist up and hold for 15 seconds, then bend it down and hold for 15 seconds. Change arms. Have a drink of water!",
+                ImagePath = "pack://application:,,,/Images/wrist_forearm_tension.png"
             }
         };
+    }
+
+    /// <summary>The version of the built-in exercise list.  2 added five exercises in 1.4.1 (issue 24).</summary>
+    public const int CurrentDefaultExercisesVersion = 2;
+
+    // The exercises each version of the list added, by name
+    private static readonly string[] AddedInVersion2 =
+    {
+        "Seated Ankle Pumps and Circles",
+        "Seated Chest Openers",
+        "Seated Shoulder Rolls and Neck Stretch",
+        "Standing Calf Raises and Stretch",
+        "Wrist and Forearm Stretch"
+    };
+
+    /// <summary>
+    /// Adds the built-in exercises that are newer than the settings' list, once: the version is then recorded, so
+    /// an exercise the user deletes afterwards stays deleted.  An exercise with the same name isn't added twice.
+    /// Returns true when the settings changed; they are written at the next save.
+    /// </summary>
+    public static bool AddNewDefaultExercises(AppSettings settings)
+    {
+        if (settings.DefaultExercisesVersion >= CurrentDefaultExercisesVersion)
+            return false;
+
+        var defaults = GetDefaultExercises();
+        foreach (var name in AddedInVersion2)
+        {
+            if (!settings.Exercises.Any(e => string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase)))
+                settings.Exercises.Add(defaults.First(d => d.Name == name));
+        }
+
+        settings.DefaultExercisesVersion = CurrentDefaultExercisesVersion;
+        return true;
     }
 
     private static AppSettings CreateDefaultSettings(string folder)
     {
         var settings = new AppSettings
         {
-            Exercises = GetDefaultExercises()
+            Exercises = GetDefaultExercises(),
+            DefaultExercisesVersion = CurrentDefaultExercisesVersion
         };
 
         // There is no file to protect now, so saving is allowed again.  A failed save is ignored: the next one
