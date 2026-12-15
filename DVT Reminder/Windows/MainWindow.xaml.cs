@@ -197,14 +197,14 @@ public partial class MainWindow : Window
         {
             Interval = TimeSpan.FromMinutes(_settings.ReminderIntervalMinutes)
         };
-        _reminderTimer.Tick += ReminderTimer_Tick;
+        _reminderTimer.Tick += (s, e) => RunTick("the reminder timer", () => ReminderTimer_Tick(s, e));
 
         // Set up countdown timer (updates every second, also checks scheduled alarms)
         _countdownTimer = new DispatcherTimer
         {
             Interval = TimeSpan.FromSeconds(1)
         };
-        _countdownTimer.Tick += CountdownTimer_Tick;
+        _countdownTimer.Tick += (s, e) => RunTick("the countdown timer", () => CountdownTimer_Tick(s, e));
 
         // Start minimised to tray
         Loaded += MainWindow_Loaded;
@@ -468,6 +468,22 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>
+    /// Runs a timer tick and reports any error.  A DispatcherTimer whose Tick throws is never restarted, so without
+    /// this one error would stop the reminders for good (issue 12).
+    /// </summary>
+    private static void RunTick(string timer, Action tick)
+    {
+        try
+        {
+            tick();
+        }
+        catch (Exception ex)
+        {
+            App.ReportError($"Unexpected error in {timer}; it kept running", ex);
+        }
+    }
+
     private void CountdownTimer_Tick(object? sender, EventArgs e)
     {
         // Determine next reminder time (minimum of interval and scheduled)
@@ -637,7 +653,8 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             _isShowingScheduledAlarm = false;
-            MessageBox.Show($"Error showing scheduled reminder: {ex.Message}", "DVT Reminder Error");
+            Log.Error($"Couldn't show the scheduled reminder at {alarm.TimeDisplay}", ex);
+            App.ShowError("DVT Reminder couldn't show a scheduled reminder.");
         }
     }
 
@@ -676,7 +693,8 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Error showing reminder: {ex.Message}", "DVT Reminder Error");
+            Log.Error("Couldn't show the reminder", ex);
+            App.ShowError("DVT Reminder couldn't show the reminder.");
         }
     }
 
@@ -752,8 +770,9 @@ public partial class MainWindow : Window
                     imageLoaded = true;
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                Log.Warning($"Couldn't load the picture for \"{exercise.Name}\": {exercise.ImagePath}", ex);
                 imageLoaded = false;
             }
 
@@ -790,9 +809,10 @@ public partial class MainWindow : Window
             {
                 MonitorHelper.CenterWindowOnMonitor(this, _settings.TargetMonitorIndex);
             }
-            catch
+            catch (Exception ex)
             {
                 // Positioning failed, window is still visible
+                Log.Warning($"Couldn't position the reminder on monitor {_settings.TargetMonitorIndex}", ex);
             }
         }), DispatcherPriority.Loaded);
     }
