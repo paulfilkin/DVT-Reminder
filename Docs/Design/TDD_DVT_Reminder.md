@@ -80,6 +80,11 @@ DVT Reminder\
 │   ├── knee_lifts.png
 │   ├── leg_extensions.png
 │   ├── marching_on_spot.png
+│   ├── seated_ankle_pumps_circles.png
+│   ├── seated_chest_openers.png
+│   ├── seated_shoulder_rolls_stretch.png
+│   ├── standing_calf_raise_stretch.png
+│   ├── wrist_forearm_tension.png
 │   ├── neck_side_tilts.png
 │   ├── seated_foot_pumps.png
 │   ├── seated_torso_twists.png
@@ -421,6 +426,7 @@ MonitorComboBox.SelectedValue = _settings.TargetMonitorIndex;
 
 `SettingsManager.GetDefaultExercises()` provides the built-in exercise list for:
 - Initial settings creation
+- Adding newer built-in exercises once to existing settings (section 10)
 - Restoring missing defaults
 - Full reset to defaults
 
@@ -590,6 +596,15 @@ Releases are made with multifariousRelease.  It sets the version, dates the chan
 | Standing Hip Openers        | Move one leg outward in a small arc, back to centre. 10 reps per leg, repeat 3 times. |
 | Seated Foot Pumps           | Lift toes with heels down, then heels with toes down. 20-30 pumps, repeat 3 times. |
 | Marching on the Spot        | Alternately lift knees as if marching, swing arms naturally. 1-2 minutes. |
+| Seated Ankle Pumps and Circles | Point toes up and down 15 times, then circle each ankle 10 times each way. |
+| Seated Chest Openers        | Clasp hands behind and squeeze shoulder blades for 5 seconds, then open arms wide for 5 seconds. Repeat 5 times. |
+| Seated Shoulder Rolls and Neck Stretch | Roll shoulders backwards 10 times, then tilt head towards each shoulder with a hand on the head, 15 seconds each side. |
+| Standing Calf Raises and Stretch | Rise onto toes 15 times holding a chair, then stretch each calf with the heel down for 20 seconds. |
+| Wrist and Forearm Stretch   | Arm out, palm down: bend the wrist up for 15 seconds, then down for 15 seconds. Each arm. |
+
+The last five were added in 1.4.1.  The pictures are 1120 × 480 PNGs in `Images\`, named as in each exercise's `ImagePath`; a picture is replaced under the same name, since that path is also stored in every user's `settings.json`.
+
+**Adding built-in exercises.**  Settings record the version of the built-in list they have had (`AppSettings.DefaultExercisesVersion`; `SettingsManager.CurrentDefaultExercisesVersion` is 2).  `Load` calls `AddNewDefaultExercises`, which adds the exercises newer than that version once, by name, and records the current version, so an exercise deleted afterwards stays deleted.  A file saved before 1.4.1 has no version and reads as 0.  To add more exercises later: add them to `GetDefaultExercises()`, list their names for the next version and raise `CurrentDefaultExercisesVersion`.
 
 ------
 

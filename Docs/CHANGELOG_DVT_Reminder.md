@@ -2,6 +2,14 @@
 
 ## 1.4.1 - unreleased
 
+### Added
+
+- **Five new exercises** - Seated Ankle Pumps and Circles, Seated Chest Openers, Seated Shoulder Rolls and Neck Stretch, Standing Calf Raises and Stretch, and Wrist and Forearm Stretch.  They are added to your exercises once, the first time 1.4.1 starts; if you delete one afterwards, it stays deleted.
+
+### Changed
+
+- **New pictures for all the built-in exercises** - Clearer pictures in one style, shaped to fill the reminder.
+
 ### Fixed
 
 - **An interval out of range no longer stops the app starting** - The reminder and Clive intervals are limited to 1 to 1440 minutes.  Settings refuses a value outside that range, and a value already saved outside it is set back to its default when the app starts.
