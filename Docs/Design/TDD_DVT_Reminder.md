@@ -517,10 +517,19 @@ Output: `bin\Release\net8.0-windows\win-x64\publish\`
 
 ### 9.3 Installer Build
 
-1. Ensure `icon.ico` exists in project root
-2. Run publish command above
-3. Compile `DVTReminder.iss` with Inno Setup
-4. Output: `DVTReminderSetup-1.4.0.exe`
+1. Run the publish command above
+2. Compile `DVT Reminder\DVTReminder.iss` with Inno Setup: `& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "DVT Reminder\DVTReminder.iss"`
+3. Output: `Releases\DVTReminderSetup-<version>.exe` at the repository root (untracked)
+
+Building by hand is for trying out only.
+
+### 9.4 Releases
+
+Releases are made with multifariousRelease.  It sets the version, dates the changelog heading, builds and signs the installer, publishes it to multifarious.filkin.com and GitHub, and tags the commit.
+
+- The version is on five lines: `<Version>` in `DVTReminder.csproj`, and `AppVersion`, `AppVerName`, `VersionInfoVersion` and `OutputBaseFilename` in `DVTReminder.iss`.  multifariousRelease sets all five; never change them by hand.
+- Changes for the next version go in `Docs\CHANGELOG_DVT_Reminder.md` under a heading `## <version> - unreleased`, which multifariousRelease finds and dates.
+- There is no tag-triggered release workflow (`releaseWorkflow` is off in `.github\designated-driver.json`): multifariousRelease makes the GitHub release itself.
 
 ------
 
