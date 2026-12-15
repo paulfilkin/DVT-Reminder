@@ -1,7 +1,5 @@
 # DVT Reminder - Technical Design Document
 
-**Version:** 1.4.0
-**Last Updated:** January 2025
 **Platform:** Windows 10/11 (x64)
 
 ------

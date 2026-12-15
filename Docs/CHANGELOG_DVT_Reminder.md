@@ -20,7 +20,7 @@
 - **The reminder no longer opens frozen over Settings** - A reminder that comes due while Settings, the Clive question or a message from the app is open waits until it closes.  Settings opens only once, on the monitor chosen for reminders, and messages open in front of their window, not behind the reminder.  Scheduled reminders no longer take keyboard focus, and the reminder is no longer kept above every other window.  A picture you chose on a slow or unavailable network drive no longer holds up the reminder: it is added when it has loaded, or left out after 5 seconds.
 - **The reminder is always its full size** - The reminder is sized for the scaling of the monitor it opens on each time it appears, so it can no longer open too small, with its content cut off, after a change of scaling.  The Settings button on the reminder no longer reads "Setting".
 
-## Version 1.4.0 (January 2025)
+## 1.4.0 - January 2026
 
 ### New Features
 
@@ -76,7 +76,7 @@ Six new exercises added to the default set (now 12 total):
 
 ---
 
-## Version 1.3.0 (January 2025)
+## 1.3.0 - January 2026
 
 ### New Features
 
@@ -146,20 +146,20 @@ Six new exercises added to the default set (now 12 total):
 
 ---
 
-## Version 1.2.1 (January 2025)
+## 1.2.1 - January 2026
 - Clive the blood clot visual risk indicator
 - Daily reset functionality
 - Bug fixes and improvements
 
-## Version 1.2.0 (January 2025)
+## 1.2.0 - January 2026
 - Multi-monitor DPI support improvements
 - Win32 API window positioning
 
-## Version 1.1.0 (January 2025)
+## 1.1.0 - January 2026
 - Exercise image support
 - Custom exercise management
 
-## Version 1.0.0 (January 2025)
+## 1.0.0 - January 2026
 - Initial release
 - System tray integration
 - Configurable reminder intervals
