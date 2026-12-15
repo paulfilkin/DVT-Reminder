@@ -123,4 +123,4 @@ DVT Reminder is at version 1.4 and in daily use.  It runs on Windows only.  It's
 
 ## Licence
 
-Copyright © 2025-2026 multifarious.
+Copyright © 2025-2026 multifarious.  Released under the [MIT Licence](LICENSE).
