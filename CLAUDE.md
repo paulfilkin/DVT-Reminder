@@ -33,6 +33,7 @@ where there is one, adds instructions for that computer.
 │  └─ Images/                 exercise pictures (female/ the same names with a female figure), Clive 0-1, 1-2, 2-3
 ├─ Docs/                      changelog, IT deployment guide, Working with Git, the TDD in Design/, README pictures
 │                             in images/, handover notes in Build_Progress/ (local only)
+├─ tests/DVTReminder.Tests/   xUnit unit tests for logic that takes plain values (AppSettings)
 └─ Releases/                  installers (untracked)
 ```
 
@@ -44,8 +45,16 @@ From the repository root:
 dotnet build "DVT Reminder\DVTReminder.csproj" -warnaserror
 ```
 
-The build is clean: 0 warnings, 0 errors.  CI (the "Build and test" check) runs the same with `-c Release`.  There are
-no tests and no self-test yet: anything through the running app is checked on screen.
+Unit tests:
+
+```
+dotnet test "tests\DVTReminder.Tests\DVTReminder.Tests.csproj" -warnaserror
+```
+
+The build is clean: 0 warnings, 0 errors.  CI (the "Build and test" check) runs the build with `-c Release`, and
+the tests once Designated Driver's Test project answer is set.  The tests
+never read or write settings or the log.  There is no self-test: anything through the running app is checked on
+screen.
 
 Installer, for trying out only:
 
@@ -60,7 +69,8 @@ changelog heading, builds, signs, publishes and tags.  Keep new changelog entrie
 
 ## Working rules for this project
 
-- The only NuGet package is `Hardcodet.NotifyIcon.Wpf`.  Ask before adding another.
+- The app's only NuGet package is `Hardcodet.NotifyIcon.Wpf`; the test project has its own three (TDD 8.1).  Ask
+  before adding another to either.
 - Position windows with `SetWindowPos` in pixels through `MonitorHelper`, never with WPF `Left` and `Top` (TDD 6).
   The monitor list in Settings selects by `SelectedValue`, the monitor's index.
 - Automatic reminders show with `ShowAndPositionWindow(stealFocus: false)`.  Never `AttachThreadInput` or
@@ -85,6 +95,8 @@ changelog heading, builds, signs, publishes and tags.  Keep new changelog entrie
   installed app's wouldn't.  Start the copy through WMI (`Invoke-CimMethod Win32_Process Create`) to check focus.
 - WPF can change `Width` and `Height` to follow a window shown at the wrong pixel size, so `MainWindow` sizes from
   `_designSize`, read once after `InitializeComponent` (TDD 6.2).
+- The test project sets `IsTestingPlatformApplication` to false: without it, `dotnet test` on the .NET 10 SDK
+  refuses an xunit.v3 project (TDD 8.1).
 - Version 1.4.0 has no exit event, so the installer ends a 1.4.0 copy with `taskkill` (TDD 9.3).
 - A settings file with a `DefaultExercisesVersion` below the current one gets the newer built-in exercises added at
   start-up.  Set it high in test settings to keep a test's own list.

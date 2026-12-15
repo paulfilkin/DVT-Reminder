@@ -95,6 +95,12 @@ cd DVT-Reminder
 dotnet run --project "DVT Reminder\DVTReminder.csproj"
 ```
 
+To run the unit tests:
+
+```powershell
+dotnet test "tests\DVTReminder.Tests\DVTReminder.Tests.csproj"
+```
+
 To build the installer, publish self-contained, then compile the Inno Setup script.  The installer is written to `Releases\`:
 
 ```powershell
@@ -107,7 +113,7 @@ dotnet publish "DVT Reminder\DVTReminder.csproj" -c Release -r win-x64 --self-co
 
 That is for trying out only.  Releases are made with multifariousRelease, which sets the version and builds, signs and publishes the installer.
 
-The project is `DVT Reminder\`, a WPF app on .NET 8.  Inside it, `Windows\` holds the reminder, settings and editor windows, `Models\` the settings, exercises and alarms, `Helpers\` monitor positioning and settings storage, and `Images\` the built-in exercise and Clive pictures.  `.githooks\` holds the local `commit-msg` and `pre-push` hooks.
+The project is `DVT Reminder\`, a WPF app on .NET 8.  Inside it, `Windows\` holds the reminder, settings and editor windows, `Models\` the settings, exercises and alarms, `Helpers\` monitor positioning and settings storage, and `Images\` the built-in exercise and Clive pictures.  `tests\DVTReminder.Tests\` holds the unit tests.  `.githooks\` holds the local `commit-msg` and `pre-push` hooks.
 
 ## Status
 
