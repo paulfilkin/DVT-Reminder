@@ -26,7 +26,7 @@ public class AppSettings
     public List<Exercise> Exercises { get; set; } = new();
 
     // The version of the built-in exercise list these settings have had (SettingsManager.CurrentDefaultExercisesVersion).
-    // Missing in files saved before 1.4.1, so it reads as 0 and the newer built-in exercises are added once (issue 24).
+    // Missing in files saved before 1.5.0, so it reads as 0 and the newer built-in exercises are added once (issue 24).
     public int DefaultExercisesVersion { get; set; } = 0;
 
     // Which set of built-in pictures to show; ExerciseImages.Resolve applies it.  Missing in older files, so Male.

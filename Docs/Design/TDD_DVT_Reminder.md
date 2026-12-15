@@ -412,7 +412,7 @@ else
 
 **Pictures from a file** are loaded off the UI thread by `ExerciseImages.LoadFileAsync`, so a slow or unavailable network drive can't block the app.  The reminder is shown at once without the picture, and the picture is added when it has loaded.  A missing file, or one that takes longer than `ExerciseImages.FileLoadTimeout` (5 seconds), is logged as a warning and not shown.  A counter (`_imageLoadId` in the reminder, `_previewLoadId` in the editor) stops a picture that finishes late replacing a newer one.  The exercise editor's preview loads the same way.
 
-**Male or female figure.**  Settings, General, "Exercise Pictures" offers "Show the exercises done by:" A man or A woman (`AppSettings.ExerciseFigure`, `Male` by default; a file saved before 1.4.1 reads as `Male`, and an undefined value is set back to `Male` by `Normalise()`).  The picture is chosen when it is shown, and stored paths never change:
+**Male or female figure.**  Settings, General, "Exercise Pictures" offers "Show the exercises done by:" A man or A woman (`AppSettings.ExerciseFigure`, `Male` by default; a file saved before 1.5.0 reads as `Male`, and an undefined value is set back to `Male` by `Normalise()`).  The picture is chosen when it is shown, and stored paths never change:
 
 - `ExerciseImages.Resolve(imagePath, figure)`: with `Female`, a built-in path `pack://application:,,,/Images/<name>` becomes `.../Images/female/<name>` when that resource is built into the app; anything else (`Male`, a file path, a null, a name with no female picture) is returned unchanged.  The resource names are read once from `DVTReminder.g.resources`.
 - The reminder (`MainWindow.LoadExerciseIntoUI`) and the exercise editor's preview call it.  The editor gets the figure shown in the drop-down, saved or not, from `SettingsWindow`.
@@ -587,7 +587,7 @@ DVT Reminder asks multifarious.filkin.com for the latest release and installs it
 - **Automatic check.**  On by default (`Updates.CheckAutomatically`; Settings, General, "Check for updates automatically").  A minute after start-up, then every 24 hours; after a failed check, again in an hour.  A failure is logged and nothing is shown.  A newer version is saved in `Updates.AvailableVersion`, shows "Install Update <version>..." in the tray menu, also after a restart, and a tray notification once per version (`Updates.NotifiedVersion`).  Nothing takes the focus (6.4).
 - **Check when asked.**  "Check for Updates..." in the tray menu, "Install Update", and "Check Now" in Settings always check and say what they found, through `ShowModal` and `ShowMessage` (7.8).  From Settings, the messages and the update window open in front of Settings.
 - **Installing.**  `UpdateWindow` shows the version, its date and the notes (Markdown heading and bold marks taken out), and Install downloads with a progress bar and verifies.  The app then starts the installer with `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART`.  Setup closes the app, installs and starts the new version (9.3), keeping the settings.  A release marked as required (the current version below the release's `minimumVersion`) says so in the window's heading; the user can still choose Later.
-- **Older versions.**  1.4.0 and earlier have no update check.  Users of those install 1.4.1 or later by hand once.
+- **Older versions.**  1.4.0 and earlier have no update check.  Users of those install 1.5.0 or later by hand once.
 
 ------
 
@@ -698,9 +698,9 @@ The tests cover logic that takes plain values, such as `AppSettings.IsValidInter
 | Standing Calf Raises and Stretch | Rise onto toes 15 times holding a chair, then stretch each calf with the heel down for 20 seconds. |
 | Wrist and Forearm Stretch   | Arm out, palm down: bend the wrist up for 15 seconds, then down for 15 seconds. Each arm. |
 
-The last five were added in 1.4.1.  The pictures are 1120 × 480 PNGs in `Images\`, named as in each exercise's `ImagePath`; a picture is replaced under the same name, since that path is also stored in every user's `settings.json`.  Each has a female version under the same name in `Images\female\` (section 7.1).
+The last five were added in 1.5.0.  The pictures are 1120 × 480 PNGs in `Images\`, named as in each exercise's `ImagePath`; a picture is replaced under the same name, since that path is also stored in every user's `settings.json`.  Each has a female version under the same name in `Images\female\` (section 7.1).
 
-**Adding built-in exercises.**  Settings record the version of the built-in list they have had (`AppSettings.DefaultExercisesVersion`; `SettingsManager.CurrentDefaultExercisesVersion` is 2).  `Load` calls `AddNewDefaultExercises`, which adds the exercises newer than that version once, by name, and records the current version, so an exercise deleted afterwards stays deleted.  A file saved before 1.4.1 has no version and reads as 0.  To add more exercises later: add them to `GetDefaultExercises()`, list their names for the next version and raise `CurrentDefaultExercisesVersion`.
+**Adding built-in exercises.**  Settings record the version of the built-in list they have had (`AppSettings.DefaultExercisesVersion`; `SettingsManager.CurrentDefaultExercisesVersion` is 2).  `Load` calls `AddNewDefaultExercises`, which adds the exercises newer than that version once, by name, and records the current version, so an exercise deleted afterwards stays deleted.  A file saved before 1.5.0 has no version and reads as 0.  To add more exercises later: add them to `GetDefaultExercises()`, list their names for the next version and raise `CurrentDefaultExercisesVersion`.
 
 ------
 
