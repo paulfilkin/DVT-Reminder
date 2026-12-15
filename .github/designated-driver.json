@@ -18,7 +18,7 @@
   "answers": {
     "description": "",
     "projectFile": "DVT Reminder\\DVTReminder.csproj",
-    "testProject": "",
+    "testProject": "tests\\DVTReminder.Tests\\DVTReminder.Tests.csproj",
     "buildCommand": "",
     "testCommand": "",
     "checklist": [

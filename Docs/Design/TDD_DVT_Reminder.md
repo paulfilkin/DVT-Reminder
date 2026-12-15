@@ -651,7 +651,7 @@ From the repository root:
 dotnet test "tests\DVTReminder.Tests\DVTReminder.Tests.csproj" -warnaserror
 ```
 
-The tests cover logic that takes plain values, such as `AppSettings.IsValidInterval` and `AppSettings.Normalise`.  They never read or write the settings file or the log.  CI runs them with `-c Release` after the build once Designated Driver's Test project answer is set, which adds the step to `.github\workflows\ci.yml`.  Anything through the running app is checked on screen.
+The tests cover logic that takes plain values, such as `AppSettings.IsValidInterval` and `AppSettings.Normalise`.  They never read or write the settings file or the log.  CI runs them with `-c Release` after the build, in the "Unit tests" step of `.github\workflows\ci.yml`, and skips them when the build is skipped.  Anything through the running app is checked on screen.
 
 ------
 

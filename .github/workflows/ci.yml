@@ -68,3 +68,7 @@ jobs:
       - name: Build (warnings are errors)
         if: steps.changes.outputs.build == 'true'
         run: dotnet build "DVT Reminder/DVTReminder.csproj" -c Release -warnaserror
+
+      - name: Unit tests
+        if: steps.changes.outputs.build == 'true'
+        run: dotnet test "tests/DVTReminder.Tests/DVTReminder.Tests.csproj" -c Release -warnaserror
