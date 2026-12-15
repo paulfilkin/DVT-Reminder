@@ -32,7 +32,14 @@
     ],
     "behindLimit": 10,
     "topics": [],
-    "allowedSecretFiles": []
+    "allowedSecretFiles": [],
+    "noBuildPaths": [
+      "Docs/**",
+      "*.md",
+      "LICENSE",
+      ".github/ISSUE_TEMPLATE/**",
+      ".github/pull_request_template.md"
+    ]
   },
   "hasAnswers": true
 }
