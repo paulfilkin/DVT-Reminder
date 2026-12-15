@@ -4,6 +4,13 @@ using DVTReminder.Helpers;
 
 namespace DVTReminder.Models;
 
+/// <summary>Who is shown doing the built-in exercises (issue 28).</summary>
+public enum ExerciseFigure
+{
+    Male,
+    Female
+}
+
 public class AppSettings
 {
     // Limits for both intervals, in minutes.  DispatcherTimer throws on an interval below 0 or over Int32.MaxValue
@@ -21,6 +28,9 @@ public class AppSettings
     // The version of the built-in exercise list these settings have had (SettingsManager.CurrentDefaultExercisesVersion).
     // Missing in files saved before 1.4.1, so it reads as 0 and the newer built-in exercises are added once (issue 24).
     public int DefaultExercisesVersion { get; set; } = 0;
+
+    // Which set of built-in pictures to show; ExerciseImages.Resolve applies it.  Missing in older files, so Male.
+    public ExerciseFigure ExerciseFigure { get; set; } = ExerciseFigure.Male;
 
     // Clive the blood clot tracking
     public DateTime LastActivityReset { get; set; } = DateTime.Now;
@@ -82,6 +92,12 @@ public class AppSettings
         if (!IsValidInterval(CliveIntervalMinutes))
         {
             CliveIntervalMinutes = DefaultCliveIntervalMinutes;
+            changed = true;
+        }
+
+        if (!Enum.IsDefined(ExerciseFigure))
+        {
+            ExerciseFigure = ExerciseFigure.Male;
             changed = true;
         }
 

@@ -46,6 +46,9 @@ public partial class SettingsWindow : Window
             MonitorComboBox.SelectedValue = 0;
     }
 
+    // The figure chosen in the drop-down, saved or not, for the editor's preview
+    private ExerciseFigure SelectedFigure => FigureComboBox.SelectedValue as ExerciseFigure? ?? ExerciseFigure.Male;
+
     private void LoadSettings()
     {
         // Interval
@@ -53,6 +56,16 @@ public partial class SettingsWindow : Window
         
         // Clive interval
         CliveIntervalTextBox.Text = _settings.CliveIntervalMinutes.ToString();
+
+        // Exercise picture figure (issue 28)
+        FigureComboBox.ItemsSource = new[]
+        {
+            new { Name = "A man", Value = ExerciseFigure.Male },
+            new { Name = "A woman", Value = ExerciseFigure.Female }
+        };
+        FigureComboBox.DisplayMemberPath = "Name";
+        FigureComboBox.SelectedValuePath = "Value";
+        FigureComboBox.SelectedValue = _settings.ExerciseFigure;
 
         // Mode - now checkboxes
         IntervalModeCheck.IsChecked = _settings.ReminderMode == ReminderMode.Interval || _settings.ReminderMode == ReminderMode.Both;
@@ -209,7 +222,7 @@ public partial class SettingsWindow : Window
 
     private void AddExercise_Click(object sender, RoutedEventArgs e)
     {
-        var editWindow = new EditExerciseWindow(null);
+        var editWindow = new EditExerciseWindow(null, SelectedFigure);
         editWindow.Owner = this;
 
         if (editWindow.ShowDialog() == true && editWindow.Exercise != null)
@@ -250,7 +263,7 @@ public partial class SettingsWindow : Window
         if (sender is Button button && button.Tag is ExerciseViewModel vm)
         {
             var exercise = vm.ToExercise();
-            var editWindow = new EditExerciseWindow(exercise);
+            var editWindow = new EditExerciseWindow(exercise, SelectedFigure);
             editWindow.Owner = this;
 
             if (editWindow.ShowDialog() == true && editWindow.Exercise != null)
@@ -278,7 +291,7 @@ public partial class SettingsWindow : Window
                 ImagePath = exercise.ImagePath
             };
             
-            var editWindow = new EditExerciseWindow(duplicated);
+            var editWindow = new EditExerciseWindow(duplicated, SelectedFigure);
             editWindow.Owner = this;
 
             if (editWindow.ShowDialog() == true && editWindow.Exercise != null)
@@ -450,6 +463,7 @@ public partial class SettingsWindow : Window
 
         // Save settings
         _settings.TargetMonitorIndex = (int)(MonitorComboBox.SelectedValue ?? 0);
+        _settings.ExerciseFigure = SelectedFigure;
         if (intervalValid)
             _settings.ReminderIntervalMinutes = interval;
         _settings.CliveIntervalMinutes = cliveInterval;

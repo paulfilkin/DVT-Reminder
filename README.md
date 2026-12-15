@@ -55,7 +55,7 @@ The app lives in the system tray.  Double-click the icon to show a reminder now,
 ## What it does
 
 - **Reminds you on time.**  At a fixed interval (30 minutes by default), at scheduled times of day, or both.  When an interval reminder and a scheduled alarm fall at the same time, both are shown, the scheduled one first.
-- **Shows you what to do.**  It comes with 12 exercises, each with a picture.  Add your own, with your own images (900 × 400 pixels recommended).  An exercise can be set as scheduled-only, which suits reminders that aren't exercise, such as medication.
+- **Shows you what to do.**  It comes with 17 exercises, each with a picture, shown done by a man or a woman as you choose in Settings.  Add your own, with your own images (900 × 400 pixels recommended).  An exercise can be set as scheduled-only, which suits reminders that aren't exercise, such as medication.
 - **Keeps count with Clive.**  Clive goes from healthy to warning to danger, one step every 90 minutes by default, until you confirm real exercise.
 - **Stays out of the way.**  Reminders open on the monitor you choose, in the right place across monitors with different scaling, and never take keyboard focus.
 - **Needs nothing else.**  It installs per user with no admin rights, and the installer includes .NET.  Settings are kept in `%AppData%\DVTReminder\settings.json`.

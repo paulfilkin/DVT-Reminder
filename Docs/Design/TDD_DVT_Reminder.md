@@ -69,6 +69,7 @@ DVT Reminder\
 ├── DVTReminder.png              # Application screenshot/logo
 │
 ├── Helpers/
+│   ├── ExerciseImages.cs        # Picks the male or female picture for a built-in exercise
 │   ├── Log.cs                   # Error log in %LocalAppData%\DVTReminder\logs
 │   ├── MonitorHelper.cs         # Multi-monitor detection and window positioning
 │   └── SettingsManager.cs       # JSON settings persistence and defaults
@@ -86,6 +87,7 @@ DVT Reminder\
 │   ├── seated_shoulder_rolls_stretch.png
 │   ├── standing_calf_raise_stretch.png
 │   ├── wrist_forearm_tension.png
+│   ├── female/                  # The same 17 pictures with a female figure, same names
 │   ├── neck_side_tilts.png
 │   ├── seated_foot_pumps.png
 │   ├── seated_torso_twists.png
@@ -222,6 +224,8 @@ public class AppSettings
     public int ReminderIntervalMinutes { get; set; } = 30;
     public int CurrentExerciseIndex { get; set; } = 0;
     public List<Exercise> Exercises { get; set; } = new();
+    public int DefaultExercisesVersion { get; set; } = 0;           // Section 10
+    public ExerciseFigure ExerciseFigure { get; set; } = ExerciseFigure.Male;   // Section 7.1
 
     // Clive the blood clot tracking
     public DateTime LastActivityReset { get; set; } = DateTime.Now;
@@ -377,8 +381,15 @@ Exercise images can be:
 - **Recommended size**: 900 × 400 pixels (landscape) for high-DPI support
 
 ```csharp
-bool canLoad = exercise.ImagePath.StartsWith("pack://") || File.Exists(exercise.ImagePath);
+var imagePath = ExerciseImages.Resolve(exercise.ImagePath, _settings.ExerciseFigure)!;
+bool canLoad = imagePath.StartsWith("pack://") || File.Exists(imagePath);
 ```
+
+**Male or female figure.**  Settings, General, "Exercise Pictures" offers "Show the exercises done by:" A man or A woman (`AppSettings.ExerciseFigure`, `Male` by default; a file saved before 1.4.1 reads as `Male`, and an undefined value is set back to `Male` by `Normalise()`).  The picture is chosen when it is shown, and stored paths never change:
+
+- `ExerciseImages.Resolve(imagePath, figure)`: with `Female`, a built-in path `pack://application:,,,/Images/<name>` becomes `.../Images/female/<name>` when that resource is built into the app; anything else (`Male`, a file path, a null, a name with no female picture) is returned unchanged.  The resource names are read once from `DVTReminder.g.resources`.
+- The reminder (`MainWindow.LoadExerciseIntoUI`) and the exercise editor's preview call it.  The editor gets the figure shown in the drop-down, saved or not, from `SettingsWindow`.
+- A built-in picture added later needs a female version of the same name in `Images\female\`, or the male picture is shown for both.
 
 ### 7.2 Timer Architecture
 
@@ -624,7 +635,7 @@ Releases are made with multifariousRelease.  It sets the version, dates the chan
 | Standing Calf Raises and Stretch | Rise onto toes 15 times holding a chair, then stretch each calf with the heel down for 20 seconds. |
 | Wrist and Forearm Stretch   | Arm out, palm down: bend the wrist up for 15 seconds, then down for 15 seconds. Each arm. |
 
-The last five were added in 1.4.1.  The pictures are 1120 × 480 PNGs in `Images\`, named as in each exercise's `ImagePath`; a picture is replaced under the same name, since that path is also stored in every user's `settings.json`.
+The last five were added in 1.4.1.  The pictures are 1120 × 480 PNGs in `Images\`, named as in each exercise's `ImagePath`; a picture is replaced under the same name, since that path is also stored in every user's `settings.json`.  Each has a female version under the same name in `Images\female\` (section 7.1).
 
 **Adding built-in exercises.**  Settings record the version of the built-in list they have had (`AppSettings.DefaultExercisesVersion`; `SettingsManager.CurrentDefaultExercisesVersion` is 2).  `Load` calls `AddNewDefaultExercises`, which adds the exercises newer than that version once, by name, and records the current version, so an exercise deleted afterwards stays deleted.  A file saved before 1.4.1 has no version and reads as 0.  To add more exercises later: add them to `GetDefaultExercises()`, list their names for the next version and raise `CurrentDefaultExercisesVersion`.
 
