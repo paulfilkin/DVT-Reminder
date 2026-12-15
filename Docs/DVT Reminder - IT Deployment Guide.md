@@ -67,4 +67,5 @@ Setup and uninstall close DVT Reminder first if it is running for the user, incl
 - Per-user install — no elevation prompt, no admin rights needed
 - Self-contained — no .NET runtime or other dependencies required
 - Settings stored in `%AppData%\DVTReminder\settings.json`
+- Error log in `%LocalAppData%\DVTReminder\logs`, one file a day, kept for 14 days and at most 1 MB a day.  User names in paths are replaced, so it can be sent for support.  Uninstalling doesn't remove it
 - Use `start /wait` in scripts to wait for completion and check exit code

@@ -66,16 +66,18 @@ public static class SettingsManager
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return Unreadable(folder);
+            return Unreadable(folder, ex);
         }
 
         AppSettings? settings = null;
+        JsonException? parseError = null;
         try
         {
             settings = JsonSerializer.Deserialize<AppSettings>(json);
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
+            parseError = ex;
         }
 
         if (settings == null)
@@ -89,9 +91,10 @@ public static class SettingsManager
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 // It can't be moved aside, so it mustn't be saved over either.
-                return Unreadable(folder);
+                return Unreadable(folder, ex);
             }
 
+            Log.Warning($"The settings file wasn't valid; it was kept as {backup} and the defaults were saved", parseError);
             SaveBlocked.Remove(folder);
             LastLoadProblem = SettingsLoadProblem.Corrupt;
             CorruptBackupPath = backup;
@@ -133,15 +136,17 @@ public static class SettingsManager
             WithRetry(() => { File.Move(temp, file, overwrite: true); return true; });
             return true;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Log.Warning($"Couldn't save the settings to {file}", ex);
             try { File.Delete(temp); } catch (Exception) { }
             return false;
         }
     }
 
-    private static AppSettings Unreadable(string folder)
+    private static AppSettings Unreadable(string folder, Exception exception)
     {
+        Log.Warning($"Couldn't read the settings in {folder}; using the defaults without saving them", exception);
         SaveBlocked.Add(folder);
         LastLoadProblem = SettingsLoadProblem.Unreadable;
         return new AppSettings { Exercises = GetDefaultExercises() };

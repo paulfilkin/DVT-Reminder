@@ -63,12 +63,13 @@ DVT Reminder\
 ├── DVTReminder.csproj           # Project file
 ├── DVTReminder.iss              # Inno Setup installer script
 ├── App.xaml                     # Application resources and styles
-├── App.xaml.cs                  # Single instance: mutex, show and exit events
+├── App.xaml.cs                  # Single instance: mutex, show and exit events; unexpected-error handlers
 ├── app.manifest                 # DPI awareness configuration
 ├── icon.ico                     # Application icon
 ├── DVTReminder.png              # Application screenshot/logo
 │
 ├── Helpers/
+│   ├── Log.cs                   # Error log in %LocalAppData%\DVTReminder\logs
 │   ├── MonitorHelper.cs         # Multi-monitor detection and window positioning
 │   └── SettingsManager.cs       # JSON settings persistence and defaults
 │
@@ -133,6 +134,16 @@ Installers and archives are build output and belong in an untracked `Releases\` 
 - A second copy sets the named event `<InstanceName>-Show` and quits without a window.  The running copy shows the balloon "DVT Reminder is already running".
 - The installer and uninstaller set `<InstanceName>-Exit`.  The running copy calls `MainWindow.ExitApplication()`, the same as Exit on the tray menu: the timers stop, the tray icon is removed and the app ends.
 - The mutex name is also in `AppMutex` and the `[Code]` section of `DVTReminder.iss`; the three must change together.
+
+**Unexpected errors.**  `OnStartup` adds three handlers before anything else; each logs through `Log` (section 7.10):
+
+| Handler | Where | What happens |
+|---|---|---|
+| `DispatcherUnhandledException` | The UI thread: timer ticks, clicks, start-up | Marked handled.  After start-up the app keeps running, and the first error in a session shows "Something went wrong in DVT Reminder.  It will keep running." with the log folder; later ones are only logged.  During start-up, before the window and tray icon exist, it shows "DVT Reminder couldn't start." and shuts down, so the mutex isn't held by a copy with no tray icon |
+| `AppDomain.UnhandledException` | Any other thread | Logged; the process ends anyway |
+| `TaskScheduler.UnobservedTaskException` | A faulted task nobody waited on | Logged as a warning and marked observed |
+
+A `DispatcherTimer` whose `Tick` throws is never restarted, so `MainWindow` subscribes both timers through `RunTick`, which catches the error and passes it to `App.ReportError` (logged, and the same once-per-session message); the timer keeps running.  `App.ShowError` shows these messages, owned by the reminder window when it is visible so it can't open behind it.  `ShowReminder` and `ShowReminderForAlarm` catch their own errors, log them and use it too.
 
 ```
 App.OnStartup
@@ -300,6 +311,8 @@ Settings stored as JSON at: `%AppData%\DVTReminder\settings.json`.  `SettingsMan
 | Locked or unreadable after the retries | Defaults in memory only, and saving to that folder is refused until a later read succeeds, so a file that is only locked is never overwritten (`SettingsLoadProblem.Unreadable`) |
 | Corrupt (bad JSON, empty, or `null`) | Renamed to `settings.corrupt-<yyyyMMdd-HHmmss>.json`, then defaults, saved (`SettingsLoadProblem.Corrupt`).  The app shows a message at start naming the backup.  If it can't be renamed, it is treated as unreadable |
 | Valid | Loaded, then `Normalise()`: intervals outside the limits are reset, a null `Exercises` becomes the defaults, a null `ScheduledAlarms` or `FiredAlarmsToday` an empty list, and null entries are dropped |
+
+A failed save, an unreadable file and a corrupt file are logged as warnings (section 7.10).
 
 ------
 
@@ -515,6 +528,15 @@ private static void ShuffleList<T>(List<T> list)
 }
 ```
 
+### 7.10 Error Log
+
+`Helpers\Log.cs` writes `%LocalAppData%\DVTReminder\logs\DVTReminder-<yyyyMMdd>.log`, one file a day (`Log.Folder`).
+
+- **Entries.**  `Info`, `Warning` and `Error`: the time, the level, the app and Windows versions, a message and any exception with its stack.  The app logs "Started", the unexpected errors (section 4.1), the reminder failures, the exercise picture and positioning failures, and the settings problems (section 5.4).  Clive's picture is not logged, as it is loaded every minute.
+- **Limits.**  Files older than 14 days are deleted at the first entry of each run (`KeepDays`).  A day's file stops at 1 MB with a closing line, so a fault that repeats can't fill the disk (`MaxFileBytes`).
+- **Personal data.**  `C:\Users\<name>\` in any message or stack is written as `C:\Users\<user>\`.  Exercise names and picture paths are logged; settings contents are not.
+- **Never throws.**  A log that can't be written is skipped.  `Log.Write` takes the folder, for testing.
+
 ------
 
 ## 8. Dependencies
@@ -631,7 +653,6 @@ The last five were added in 1.4.1.  The pictures are 1120 × 480 PNGs in `Images
 ### 12.2 Technical Improvements
 
 - Unit tests
-- Logging
 - Auto-update mechanism
 - Localisation framework
 
